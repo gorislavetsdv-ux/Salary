@@ -75,7 +75,10 @@
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   td.num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem}
   th{font-size:.76rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  tr.vac td{background:#eef3fb}
   tr.bonus td{background:var(--accent-soft)}
+  .tag{display:inline-block;font-size:.68rem;font-weight:700;color:var(--accent);background:#fff;border:1px solid #cfd8e3;border-radius:6px;padding:1px 6px;vertical-align:1px;margin-left:4px}
+  .period .f select{width:100%}
   tr.cross td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
   tfoot td{font-weight:700;border-top:2px solid var(--text);border-bottom:none}
   footer{color:var(--muted);font-size:.85rem;max-width:72ch;padding-bottom:var(--s3)}
@@ -187,6 +190,7 @@
 <nav class="tabs" role="tablist" aria-label="Разделы">
   <button type="button" role="tab" id="tab-calc" aria-controls="pane-calc" aria-selected="true" class="active">Калькулятор</button>
   <button type="button" role="tab" id="tab-abs" aria-controls="pane-abs" aria-selected="false">Дни отсутствия</button>
+  <button type="button" role="tab" id="tab-otx" aria-controls="pane-otx" aria-selected="false">Отпускные</button>
 </nav>
 <main>
 <div class="pane" id="pane-calc">
@@ -405,6 +409,20 @@
     </div>
   </div>
 </section>
+
+<div class="pane" id="pane-otx" hidden>
+  <section aria-labelledby="h-otx">
+    <div class="h2row">
+      <h2 id="h-otx">Отпускные</h2>
+      <button type="button" class="btn" id="otxAddBtn">Добавить отпускные</button>
+    </div>
+    <div class="panel">
+      <p class="hint" style="margin-top:0">Укажите месяц выплаты и сумму — отпускные добавятся к доходу этого месяца и облагаются НДФЛ по накопительной шкале вместе с зарплатой и премиями. Дни отпуска укажите на вкладке «Дни отсутствия» — квартальная премия пересчитается автоматически.</p>
+      <div id="otxList"></div>
+      <p class="hint" id="otxEmptyNote" hidden>Пока ни одной записи не добавлено — отпускные не влияют на расчёт.</p>
+    </div>
+  </section>
+</div>
 </main>
 
 <footer>
@@ -413,7 +431,7 @@
   <p><strong>Выплаты по месяцам:</strong> квартальная премия за I–III кварталы — в выбранный месяц внутри
     квартала или в первые месяцы после его окончания (по умолчанию — первый месяц после квартала:
     апрель, июль, октябрь), за IV квартал — всегда в декабре; мат.помощь — в выбранном месяце,
-    годовая премия — в декабре. Отсутствия задаются диапазонами дат на вкладке «Дни отсутствия»; пересекающиеся периоды объединяются, и квартальные премии уменьшаются пропорционально отработанным дням; годовая премия и мат.помощь не меняются. Расчёт упрощённый: без вычетов, страховых взносов и авансов.</p>
+    годовая премия — в декабре. Отпускные задаются на вкладке «Отпускные» — месяц и сумма; сумма добавляется к доходу месяца выплаты и облагается НДФЛ по накопительной шкале. Отсутствия задаются диапазонами дат на вкладке «Дни отсутствия»; пересекающиеся периоды объединяются, и квартальные премии уменьшаются пропорционально отработанным дням; годовая премия и мат.помощь не меняются. Расчёт упрощённый: без вычетов, страховых взносов и авансов.</p>
 </footer>
 </div>
 
@@ -474,6 +492,9 @@
       qSum.push(qPct/100*s);
     }
     var bySum=yPct/100*sumAll;
+    var otxBy=[0,0,0,0,0,0,0,0,0,0,0,0];
+    var otx=(window.otxList?window.otxList():[]);
+    for(var io=0;io<otx.length;io++){var ot=otx[io];if(ot.m>=0&&ot.m<12)otxBy[ot.m]+=ot.amount;}
     var gross=[];
     for(var i2=0;i2<12;i2++)gross.push(B[i2]*sharePct/100);
     var qm=parseInt($('qMode').value,10);
@@ -481,6 +502,7 @@
     for(var q2=0;q2<3;q2++)gross[qMode+q2*3]+=qSum[q2]*qk(q2);
     gross[11]+=qSum[3]*qk(3)+bySum;
     gross[vacMonth]+=vac;
+    for(var iv=0;iv<12;iv++)gross[iv]+=otxBy[iv];
     var brackets=FULL_SCALE;
     var cum=0,rows=[],crossed=-1;
     for(var m2=0;m2<12;m2++){
@@ -496,7 +518,7 @@
       }
       var monthlyM=B[m2]*sharePct/100;
       rows.push({month:MONTHS[m2],gross:gross[m2],cum:cum,tax:gross[m2]-net,net:net,
-        bonus:gross[m2]>monthlyM+0.01});
+        bonus:gross[m2]>monthlyM+otxBy[m2]+0.01,vac:otxBy[m2]>0.01});
       if(crossed<0&&cum>=brackets[0][0]) crossed=m2;
     }
     var totalNet=0;
@@ -568,8 +590,8 @@
     $('stNet').textContent=fmt(r.totalNet);
     $('stTax').textContent=fmt(r.totalTax);
     $('tbody').innerHTML=r.rows.map(function(row,i){
-      return '<tr class="'+(row.bonus?'bonus ':'')+(i===r.crossed?'cross':'')+'">'+
-        '<td>'+row.month+'</td>'+
+      return '<tr class="'+(row.bonus?'bonus ':'')+(row.vac?'vac ':'')+(i===r.crossed?'cross':'')+'">'+
+        '<td>'+row.month+(row.vac?' <span class="tag">отпускные</span>':'')+'</td>'+
         '<td class="num">'+fmt(row.gross)+'</td>'+
         '<td class="num">'+fmt(row.cum)+'</td>'+
         '<td class="num">'+fmt(row.tax)+'</td>'+
@@ -737,6 +759,13 @@
     link.rel='manifest';
     link.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));
     document.head.appendChild(link);
+    // фавиконка — Samsung Internet и другие браузеры берут её для ярлыка на главном экране
+    var fav=document.createElement('link');
+    fav.rel='icon';fav.type='image/png';fav.sizes='64x64';fav.href=mkIcon(64);
+    document.head.appendChild(fav);
+    var touch=document.createElement('link');
+    touch.rel='apple-touch-icon';touch.sizes='180x180';touch.href=mkIcon(180);
+    document.head.appendChild(touch);
   }catch(e){}
   try{
     var h=document.getElementById('installHint');
@@ -747,9 +776,17 @@
         h.textContent='iPhone/iPad: в Safari — «Поделиться» → «На экран “Домой”».';
         h.hidden=false;
       }else if(!standalone&&/android/i.test(ua)){
-        h.textContent='Android: меню браузера (⋮) → «Добавить на главный экран» или «Установить приложение».';
+        h.textContent='Android: меню браузера (⋮) → «Добавить страницу в» → «Экран “Главный экран”» (в Chrome — «Добавить на главный экран»).';
         h.hidden=false;
       }
+    }
+  }catch(e){}
+  // полноценная установка (кнопка «Установить») работает только по https/localhost
+  // и требует файла sw.js рядом с HTML (ограничение браузеров)
+  try{
+    var httpsOk=(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+    if('serviceWorker' in navigator&&httpsOk){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
     }
   }catch(e){}
 })();
@@ -983,6 +1020,86 @@
   buildRanges();
   update();
   applySec();
+})();</script>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+  var YEAR=2026;
+  var NF=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2});
+  function fmt(n){return NF.format(n)+' ₽';}
+  var items=[];
+  try{
+    var s=JSON.parse(localStorage.getItem('salcalc-otx-v1')||'null');
+    if(s&&Array.isArray(s.items))items=s.items.filter(function(r){return r&&r.m>=0&&r.m<=11;});
+  }catch(e){}
+  function saveOtx(){try{localStorage.setItem('salcalc-otx-v1',JSON.stringify({items:items}));}catch(e){}}
+  window.otxList=function(){
+    return items.filter(function(r){return r.m>=0&&r.m<=11&&isFinite(+r.amount)&&+r.amount>0;})
+      .map(function(r){return {m:r.m,amount:+r.amount};});
+  };
+  function rowInfo(r){
+    if(!(r.m>=0))return {msg:'Выберите месяц выплаты.'};
+    if(!(+r.amount>0))return {msg:'Укажите сумму отпускных.'};
+    return {info:'<b>'+MONTHS[r.m]+' '+YEAR+'</b> — '+fmt(+r.amount)+' до налога, облагается НДФЛ в месяце выплаты'};
+  }
+  function build(){
+    var html='';
+    items.forEach(function(r,i){
+      var st=rowInfo(r);
+      html+='<div class="period'+(st.msg?' warn':'')+'" id="otxP'+i+'" data-i="'+i+'">'
+        +'<div class="f"><label for="otxM'+i+'">Месяц выплаты</label><select id="otxM'+i+'">'
+        +'<option value="-1"'+(r.m<0?' selected':'')+'>— выберите месяц —</option>'
+        +MONTHS.map(function(mm,j){return '<option value="'+j+'"'+(r.m===j?' selected':'')+'>'+mm+' '+YEAR+'</option>';}).join('')
+        +'</select></div>'
+        +'<div class="f"><label for="otxA'+i+'">Сумма отпускных, ₽</label><input type="number" id="otxA'+i+'" step="1000" min="0" placeholder="100 000" inputmode="decimal" value="'+(isFinite(+r.amount)&&+r.amount>0?r.amount:'')+'"></div>'
+        +'<div class="info" id="otxInfo'+i+'">'+(st.info||'')+(st.msg?'<div class="msg">'+st.msg+'</div>':'')+'</div>'
+        +'<button type="button" class="rm" aria-label="Удалить запись '+(i+1)+'" data-otxrm="'+i+'">×</button>'
+        +'</div>';
+    });
+    $('otxList').innerHTML=html;
+    $('otxEmptyNote').hidden=items.length>0;
+    items.forEach(function(r,i){
+      $('otxM'+i).addEventListener('change',onRow);
+      $('otxA'+i).addEventListener('change',onRow);
+      $('otxA'+i).addEventListener('input',onRow);
+    });
+    document.querySelectorAll('[data-otxrm]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        items.splice(+btn.dataset.otxrm,1);saveOtx();build();update();
+      });
+    });
+  }
+  function refreshRows(){
+    for(var i=0;i<items.length;i++){
+      var st=rowInfo(items[i]);
+      $('otxInfo'+i).innerHTML=(st.info||'')+(st.msg?'<div class="msg">'+st.msg+'</div>':'');
+      $('otxP'+i).classList.toggle('warn',!!st.msg);
+    }
+  }
+  function onRow(e){
+    var m=String(e.target.id||'').match(/^otxM(\d+)$/);
+    if(m){
+      items[+m[1]].m=parseInt($('otxM'+m[1]).value,10);
+    }else{
+      m=String(e.target.id||'').match(/^otxA(\d+)$/);if(!m)return;
+      var v=parseFloat($('otxA'+m[1]).value);
+      items[+m[1]].amount=(isFinite(v)&&v>0)?v:0;
+    }
+    saveOtx();refreshRows();update();
+  }
+  function addOtx(){
+    items.push({m:-1,amount:0});
+    saveOtx();build();update();
+  }
+  function update(){
+    if(window.calcRender)window.calcRender();
+  }
+  $('otxAddBtn').addEventListener('click',addOtx);
+  build();
+  update();
 })();</script>
 
 <script>(function(){
