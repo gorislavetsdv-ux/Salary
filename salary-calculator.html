@@ -409,6 +409,7 @@
     </div>
   </div>
 </section>
+</div>
 
 <div class="pane" id="pane-otx" hidden>
   <section aria-labelledby="h-otx">
@@ -486,6 +487,10 @@
       if(!info||!info[q]||!info[q].wd)return 1;
       return (info[q].wd-info[q].ab)/info[q].wd;
     }
+    var qm=parseInt($('qMode').value,10);
+    var qMode=Math.max(0,Math.min(5,isFinite(qm)?qm:3));
+    // квартальная премия считается от баз месяцев квартала: изменение зарплаты
+    // отражается пропорционально месяцам квартала (полностью — со следующего квартала)
     var qSum=[];
     for(var q=0;q<4;q++){
       var s=0;for(var j=0;j<3;j++)s+=B[q*3+j];
@@ -497,8 +502,6 @@
     for(var io=0;io<otx.length;io++){var ot=otx[io];if(ot.m>=0&&ot.m<12)otxBy[ot.m]+=ot.amount;}
     var gross=[];
     for(var i2=0;i2<12;i2++)gross.push(B[i2]*sharePct/100);
-    var qm=parseInt($('qMode').value,10);
-    var qMode=Math.max(0,Math.min(5,isFinite(qm)?qm:3));
     for(var q2=0;q2<3;q2++)gross[qMode+q2*3]+=qSum[q2]*qk(q2);
     gross[11]+=qSum[3]*qk(3)+bySum;
     gross[vacMonth]+=vac;
