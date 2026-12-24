@@ -457,11 +457,11 @@
     <div class="h2row"><h2 id="h-boost">Повышенные премии</h2></div>
     <div class="panel">
       <p class="hint">Указывается процент, на который увеличивается уже рассчитанная премия: 20 — на 20% больше расчётной (× 1,2). Расчётная премия считается как раньше — от баз месяцев квартала, годовая — от суммы баз года. Надбавка применяется к этой сумме; дни отсутствия масштабируют её вместе с премией.</p>
-      <div class="brow" id="bRowQ0"><span class="bname">I квартал<small>выплата: <span id="bPayQ0">апрель</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ0"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV0" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ0"></span><span class="bsum"><span class="bold" id="bOldQ0"></span> <span id="bSumQ0"></span></span></div>
-      <div class="brow" id="bRowQ1"><span class="bname">II квартал<small>выплата: <span id="bPayQ1">июль</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ1"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV1" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ1"></span><span class="bsum"><span class="bold" id="bOldQ1"></span> <span id="bSumQ1"></span></span></div>
-      <div class="brow" id="bRowQ2"><span class="bname">III квартал<small>выплата: <span id="bPayQ2">октябрь</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ2"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV2" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ2"></span><span class="bsum"><span class="bold" id="bOldQ2"></span> <span id="bSumQ2"></span></span></div>
-      <div class="brow" id="bRowQ3"><span class="bname">IV квартал<small>выплата: декабрь</small></span><label class="bswitch"><input type="checkbox" id="boostQ3"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV3" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ3"></span><span class="bsum"><span class="bold" id="bOldQ3"></span> <span id="bSumQ3"></span></span></div>
-      <div class="brow" id="bRowY"><span class="bname">Годовая премия<small>выплата: декабрь</small></span><label class="bswitch"><input type="checkbox" id="boostY"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostYV" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoY"></span><span class="bsum"><span class="bold" id="bOldY"></span> <span id="bSumY"></span></span></div>
+      <div class="brow" id="bRowQ0"><span class="bname">I квартал<small>выплата: <span id="bPayQ0">апрель</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ0"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV0" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ0"></span><span class="bsum" id="bSumWrapQ0" hidden><span class="bold" id="bOldQ0"></span> <span id="bSumQ0"></span></span></div>
+      <div class="brow" id="bRowQ1"><span class="bname">II квартал<small>выплата: <span id="bPayQ1">июль</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ1"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV1" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ1"></span><span class="bsum" id="bSumWrapQ1" hidden><span class="bold" id="bOldQ1"></span> <span id="bSumQ1"></span></span></div>
+      <div class="brow" id="bRowQ2"><span class="bname">III квартал<small>выплата: <span id="bPayQ2">октябрь</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ2"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV2" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ2"></span><span class="bsum" id="bSumWrapQ2" hidden><span class="bold" id="bOldQ2"></span> <span id="bSumQ2"></span></span></div>
+      <div class="brow" id="bRowQ3"><span class="bname">IV квартал<small>выплата: <span id="bPayQ3">декабрь</span></small></span><label class="bswitch"><input type="checkbox" id="boostQ3"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostQV3" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoQ3"></span><span class="bsum" id="bSumWrapQ3" hidden><span class="bold" id="bOldQ3"></span> <span id="bSumQ3"></span></span></div>
+      <div class="brow" id="bRowY"><span class="bname">Годовая премия<small>выплата: декабрь</small></span><label class="bswitch"><input type="checkbox" id="boostY"><span class="bslider"></span></label><span class="blbl">повышенная</span><input class="binput" type="number" id="boostYV" min="0" max="999" step="1" placeholder="0" inputmode="decimal" disabled><span class="binfo" id="bInfoY"></span><span class="bsum" id="bSumWrapY" hidden><span class="bold" id="bOldY"></span> <span id="bSumY"></span></span></div>
     </div>
   </section>
 </div>
@@ -650,7 +650,8 @@
         :('расчётная '+fmt(r.qSum0[ibq])+' · базовые '+num('bonusQPct')+'%');
       $('bOldQ'+ibq).textContent=fmt(r.qSum0[ibq]);
       $('bSumQ'+ibq).textContent=fmt(r.qSum[ibq]);
-      $('bPayQ'+ibq).textContent=MONTHS[qmR+ibq*3];
+      var bsw=$('bSumWrapQ'+ibq);if(bsw)bsw.hidden=!bOn;
+      $('bPayQ'+ibq).textContent=(ibq===3?'декабрь':MONTHS[qmR+ibq*3]);
     }
     var yOn=!!$('boostY').checked,yv=parseFloat($('boostYV').value);
     $('boostYV').disabled=!yOn;
@@ -660,6 +661,7 @@
       :('расчётная '+fmt(r.by0)+' · базовые '+num('bonusYPct')+'%');
     $('bOldY').textContent=fmt(r.by0);
     $('bSumY').textContent=fmt(r.by);
+    var bsy=$('bSumWrapY');if(bsy)bsy.hidden=!yOn;
     $('stGross').textContent=fmt(r.totalGross);
     $('stAvg').textContent=fmt(r.avg);
     $('stNet').textContent=fmt(r.totalNet);
