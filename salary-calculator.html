@@ -498,7 +498,7 @@
     }
     var bySum=yPct/100*sumAll;
     var otxBy=[0,0,0,0,0,0,0,0,0,0,0,0];
-    var otx=(window.otxList?window.otxList():[]);
+    var otx=(window.otxItems?window.otxItems():[]);
     for(var io=0;io<otx.length;io++){var ot=otx[io];if(ot.m>=0&&ot.m<12)otxBy[ot.m]+=ot.amount;}
     var gross=[];
     for(var i2=0;i2<12;i2++)gross.push(B[i2]*sharePct/100);
@@ -1039,7 +1039,7 @@
     if(s&&Array.isArray(s.items))items=s.items.filter(function(r){return r&&r.m>=0&&r.m<=11;});
   }catch(e){}
   function saveOtx(){try{localStorage.setItem('salcalc-otx-v1',JSON.stringify({items:items}));}catch(e){}}
-  window.otxList=function(){
+  window.otxItems=function(){
     return items.filter(function(r){return r.m>=0&&r.m<=11&&isFinite(+r.amount)&&+r.amount>0;})
       .map(function(r){return {m:r.m,amount:+r.amount};});
   };
