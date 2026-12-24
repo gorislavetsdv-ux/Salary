@@ -1,5 +1,5 @@
 /* Service worker калькулятора зарплаты: кэш-first, офлайн-режим */
-const CACHE='salary-calc-v4';
+const CACHE='salary-calc-v6';
 const ASSETS=['./','./salary-calculator.html'];
 self.addEventListener('install',function(e){
   e.waitUntil(Promise.all(ASSETS.map(function(u){return caches.open(CACHE).then(function(c){return c.add(u).catch(function(){});});})).then(function(){return self.skipWaiting();}));
