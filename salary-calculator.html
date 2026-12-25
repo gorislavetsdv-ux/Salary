@@ -266,6 +266,8 @@
           <tr>
             <th scope="col">Месяц</th>
             <th scope="col">База месяца</th>
+            <th scope="col" class="num">Оклад</th>
+            <th scope="col" class="num">Интенсивность</th>
             <th scope="col" class="num">Доход до налога</th>
             <th scope="col" class="num">Налоговая база (нараст.)</th>
             <th scope="col" class="num">НДФЛ за месяц</th>
@@ -277,6 +279,8 @@
           <tr>
             <td>Итого за год</td>
             <td></td>
+            <td class="num" id="ftOklad"></td>
+            <td class="num" id="ftIntens"></td>
             <td class="num" id="ftGross"></td>
             <td></td>
             <td class="num" id="ftTax"></td>
@@ -332,12 +336,12 @@
         <div class="field">
           <label for="oklad">Оклад за месяц, ₽</label>
           <input type="number" id="oklad" step="100" min="0" placeholder="160 000" inputmode="decimal">
-          <span class="hint">полный оклад при полной выработке; синхронизирован с базой (база = оклад ÷ доля оклада)</span>
+          <span class="hint">вводится вручную; без значения считается равным ежемесячному доходу (оклад + интенсивность)</span>
         </div>
         <div class="field">
-          <label for="intens">Интенсивность, ₽ за месяц</label>
-          <input type="number" id="intens" step="100" min="0" placeholder="0" inputmode="decimal">
-          <span class="hint">сумма при полной выработке; начисляется пропорционально отработанным дням месяца</span>
+          <label for="intens">Выплата за интенсивность, ₽/мес</label>
+          <input type="number" id="intens" step="100" readonly>
+          <span class="hint" id="hintIntens">рассчитывается: ежемесячный доход − оклад</span>
         </div>
         <div class="field">
           <label for="bonusQPct">Квартальная премия, % за выплату</label>
@@ -605,8 +609,9 @@
 
   function compute(){
     var base=num('base'),
-        sharePct=num('sharePct'),
-        qPct=num('bonusQPct'),
+        sharePct=num('sharePct');
+    if(!(sharePct>0.005)){var sph=parseFloat($('sharePct').placeholder);sharePct=isFinite(sph)?sph:80;}
+    var qPct=num('bonusQPct'),
         yPct=num('bonusYPct'),
         vac=num('vacPay'),
         vacMonth=Math.max(0,Math.min(11,parseInt($('vacMonth').value,10)||0));
@@ -656,25 +661,28 @@
     var otxBy=[0,0,0,0,0,0,0,0,0,0,0,0];
     var otx=(window.otxItems?window.otxItems():[]);
     for(var io=0;io<otx.length;io++){var ot=otx[io];if(ot.m>=0&&ot.m<12)otxBy[ot.m]+=ot.amount;}
+    var oklRaw=parseFloat($('oklad').value);
+    var WM=(window.absenceWorkMonths?window.absenceWorkMonths():null)||[];
+    var okBy=[],inBy=[];
+    for(var iw=0;iw<12;iw++){
+      var wm=WM[iw]||{wd:0,ab:0};var kf=wm.wd>0?(wm.wd-wm.ab)/wm.wd:1;
+      var fp=B[iw]*sharePct/100;
+      var okm=(isFinite(oklRaw)&&oklRaw>0.005)?oklRaw:fp;
+      okBy.push(okm*kf);inBy.push((fp-okm)*kf);
+    }
+    var oklFull=(isFinite(oklRaw)&&oklRaw>0.005)?oklRaw:(B[0]*sharePct/100);
     var gross=[];
-    for(var i2=0;i2<12;i2++)gross.push(Bf[i2]*sharePct/100);
+    for(var i2=0;i2<12;i2++)gross.push(okBy[i2]+inBy[i2]);
     for(var q2=0;q2<3;q2++)gross[qMode+q2*3]+=qSum[q2];
     gross[11]+=qSum[3]+bySum;
     gross[vacMonth]+=vac;
     for(var iv=0;iv<12;iv++)gross[iv]+=otxBy[iv];
-    var intens=parseFloat($('intens').value),inBy=[0,0,0,0,0,0,0,0,0,0,0,0];
-    if(isFinite(intens)&&intens>0){
-      var WM=(window.absenceWorkMonths?window.absenceWorkMonths():null)||[];
-      for(var iw=0;iw<12;iw++){var wm=WM[iw]||{wd:0,ab:0};inBy[iw]=wm.wd>0?intens*(wm.wd-wm.ab)/wm.wd:0;}
-    }
-    for(var ie=0;ie<12;ie++)gross[ie]+=inBy[ie];
     var exM=[0,0,0,0,0,0,0,0,0,0,0,0];
     if(vac>0.001)exM[vacMonth]=Math.min(vac,4000);
     var taxB=[];for(var it=0;it<12;it++)taxB.push(gross[it]-exM[it]);
     var btags=[[],[],[],[],[],[],[],[],[],[],[],[]];
     for(var qb=0;qb<4;qb++){var pmb=(qb<3)?qMode+qb*3:11;if(BQ[qb]>0.001)btags[pmb].push('&uarr; премия +'+String(BQ[qb]).replace('.',',')+'%');}
     if(BY>0.001)btags[11].push('&uarr; годовая +'+String(BY).replace('.',',')+'%');
-    for(var itg=0;itg<12;itg++)if(inBy[itg]>0.01)btags[itg].push('интенсивность');
     var brackets=FULL_SCALE;
     var cum=0,rows=[],crossed=-1;
     for(var m2=0;m2<12;m2++){
@@ -691,7 +699,7 @@
       var monthlyM=Bf[m2]*sharePct/100;
       net+=exM[m2];
       rows.push({month:MONTHS[m2],base:Bf[m2],baseN:B[m2],gross:gross[m2],cum:cum,tax:gross[m2]-net,net:net,
-        bonus:gross[m2]>monthlyM+otxBy[m2]+0.01,vac:otxBy[m2]>0.01,intens:inBy[m2]>0.01,btags:btags[m2]});
+        bonus:gross[m2]>monthlyM+otxBy[m2]+0.01,vac:otxBy[m2]>0.01,oklad:okBy[m2],intensV:inBy[m2],btags:btags[m2]});
       if(crossed<0&&cum>=brackets[0][0]) crossed=m2;
     }
     var sumG=0;for(var sg=0;sg<12;sg++)sumG+=gross[sg];
@@ -699,7 +707,7 @@
     for(var j3=0;j3<rows.length;j3++) totalNet+=rows[j3].net;
     var lo=Math.min.apply(null,Bf),hi=Math.max.apply(null,Bf);
     return {rows:rows,crossed:crossed,baseMonths:Bf,baseNom:B,base:base,hasChg:chg.length>0,
-      monthly:Bf[0]*sharePct/100,lo:lo,hi:hi,bq:qSum[0],qSum:qSum,qSum0:qSum0,by:bySum,by0:bySum0,BQ:BQ,BY:BY,
+      monthly:Bf[0]*sharePct/100,lo:lo,hi:hi,sharePct:sharePct,oklFull:oklFull,intensFull:base*sharePct/100-oklFull,okBy:okBy,bq:qSum[0],qSum:qSum,qSum0:qSum0,by:bySum,by0:bySum0,BQ:BQ,BY:BY,
       vacMonth:vacMonth,vac:vac,payM:payM,qkArr:qkArr,qInfo:qInfo,sumAll:sumAll,sumAll0:sumAll0,intensBy:inBy,qManual:qManual,
       totalGross:sumG,avg:sumG/12,totalNet:totalNet,totalTax:sumG-totalNet};
   }
@@ -745,8 +753,10 @@
     var r=compute();
     window.baseMonths=function(){return r.baseMonths;};
     window.baseNom=function(){return r.baseNom;};
-    var okd=$('oklad');
-    if(okd&&document.activeElement!==okd){var b0=num('base'),sh0=num('sharePct');if(!(sh0>0)){var ph0=parseFloat($('sharePct').placeholder);sh0=isFinite(ph0)?ph0:80;}okd.value=(b0>0&&sh0>0)?(b0*sh0/100).toFixed(2):'';}
+    var ivCalc=$('intens');
+    if(ivCalc){var oklV=parseFloat($('oklad').value);oklV=(isFinite(oklV)&&oklV>0.005)?oklV:(r.base*r.sharePct/100);
+      ivCalc.value=r.base>0?(r.base*r.sharePct/100-oklV).toFixed(2):'';
+      var hiI=$('hintIntens');if(hiI)hiI.textContent=(r.base*r.sharePct/100-oklV<-0.005)?'оклад превышает ежемесячный доход — проверьте ввод':'рассчитывается: ежемесячный доход − оклад';}
     var sharePct=num('sharePct');
     var bqs=[],bi;for(bi=0;bi<4;bi++)if(r.BQ[bi]>0.001)bqs.push('+'+String(r.BQ[bi]).replace('.',',')+'%');
     var bqsTxt=bqs.length?' · повышенные квартальные: '+bqs.join(', '):'';
@@ -796,11 +806,15 @@
       return '<tr class="'+(row.bonus?'bonus ':'')+(row.vac?'vac ':'')+(i===r.crossed?'cross':'')+'">'+
         '<td>'+row.month+(row.vac?' <span class="tag">отпускные</span>':'')+(i===r.vacMonth&&r.vac>0.001?' <span class="tag blue">матпомощь</span>':'')+(row.baseN-row.base>0.005?' <span class="tag red">&darr; отсутствие '+(function(){var ABm=(window.absenceMonths?window.absenceMonths():null)||[];return ABm[i]||0;})()+' дн.</span>':'')+(function(){var s='';for(var qT=0;qT<4;qT++)if(r.qInfo[qT].ab>0&&r.payM[qT]===i)s+=' <span class="tag red">&darr; премия: отсутствие '+r.qInfo[qT].ab+' дн.</span>';return s;})()+(row.btags&&row.btags.length?' '+row.btags.map(function(t){return '<span class="tag green">'+t+'</span>';}).join(' '):'')+'</td>'+
         '<td class="num">'+fmt(row.base)+'</td>'+
+        '<td class="num">'+fmt(row.oklad)+'</td>'+
+        '<td class="num">'+fmt(row.intensV)+'</td>'+
         '<td class="num">'+fmt(row.gross)+'</td>'+
         '<td class="num">'+fmt(row.cum)+'</td>'+
         '<td class="num">'+fmt(row.tax)+'</td>'+
         '<td class="num">'+fmt(row.net)+'</td></tr>';
     }).join('');
+    $('ftOklad').textContent=fmt(r.okBy.reduce(function(a,b){return a+b;},0));
+    $('ftIntens').textContent=fmt(r.intensBy.reduce(function(a,b){return a+b;},0));
     $('ftGross').textContent=fmt(r.totalGross);
     $('ftTax').textContent=fmt(r.totalTax);
     $('ftNet').textContent=fmt(r.totalNet);
@@ -809,8 +823,8 @@
   }
 
   function renderChips(r){
-    var h='<span class="chip">База: <b>'+fmt0(r.base)+'/мес</b> · вкладка «База»</span>';
-    h+='<span class="chip">оклад '+fmtP(num('sharePct'))+' = <b>'+fmt0(r.baseMonths[0]*num('sharePct')/100)+'/мес</b></span>';
+    var h='<span class="chip">Совокупный доход: <b>'+fmt0(r.base)+'/мес</b> · вкладка «База»</span>';
+    h+='<span class="chip">оклад <b>'+fmt0(r.oklFull)+'/мес</b></span>';
     h+='<span class="chip">квартальная премия '+fmtP(num('bonusQPct'))+' за квартал</span>';
     h+='<span class="chip">годовая премия '+fmtP(num('bonusYPct'))+' за год</span>';
     var ct=chgTxt();
@@ -822,7 +836,7 @@
     for(var q2=0;q2<4;q2++)if(r.BQ[q2]>0.001)bs.push(QN[q2]+' +'+fmtP(r.BQ[q2]));
     if(r.BY>0.001)bs.push('годовая +'+fmtP(r.BY));
     if(bs.length)h+='<span class="chip">премии: '+bs.join(', ')+'</span>';
-    if(num('intens')>0.005)h+='<span class="chip">интенсивность: <b>'+fmt0(num('intens'))+'</b> за месяц</span>';
+    if(r.intensFull>0.005||r.intensFull<-0.005)h+='<span class="chip">интенсивность: <b>'+fmt0(r.intensFull)+'/мес</b></span>';
     if(r.vac>0.001)h+='<span class="chip">мат.помощь: <b>'+fmt0(r.vac)+'</b> '+PP[r.vacMonth]+' — не облагается '+fmt0(Math.min(r.vac,4000))+'</span>';
     var ot=(window.otxItems?window.otxItems():[]).filter(function(o){return o.amount>0;});
     if(ot.length)h+='<span class="chip">отпускные: '+ot.map(function(o){return fmt0(o.amount)+' '+PP[o.m];}).join(', ')+'</span>';
@@ -843,21 +857,20 @@
     var cn=$('calNote');if(cn)cn.textContent=cd?cd.note:'';
   }
   function renderNarr(r){
-    var share=num('sharePct'),qPct=num('bonusQPct'),yPct=num('bonusYPct');
+    var share=(r.sharePct!=null?r.sharePct:80),qPct=num('bonusQPct'),yPct=num('bonusYPct');
     var h='';
-    h+='<div class="nblock"><div class="ntitle">1 · Оклад</div>';
-    h+='<div class="nformula">Оклад = база совокупного дохода × '+fmtP(share)+' — выплачивается ежемесячно.</div>';
-    h+='<div class="nline">База: <b>'+fmt0(r.base)+'/мес</b> — вкладка «База» → оклад <b>'+fmt0(r.baseMonths[0]*share/100)+'/мес</b>.</div>';
+    h+='<div class="nblock"><div class="ntitle">1 · Оклад и выплата за интенсивность</div>';
+    h+='<div class="nformula">Оклад вводится вручную на вкладке «База»; выплата за интенсивность = ежемесячный доход ('+fmtP(share)+' совокупного дохода) − оклад. Обе части снижаются пропорционально отработанным дням месяца.</div>';
+    h+='<div class="nline">Совокупный доход: <b>'+fmt0(r.base)+'/мес</b> — вкладка «База»; ежемесячный доход: <b>'+fmt0(r.base*share/100)+'/мес</b> — оклад <b>'+fmt0(r.oklFull)+'/мес</b>'+((r.intensFull>0.005||r.intensFull<-0.005)?', интенсивность <b>'+fmt0(r.intensFull)+'/мес</b>':'')+'.</div>';
     groups(r.baseNom||r.baseMonths).forEach(function(gr){
       var lab=gr.from===gr.to?MONTHS[gr.from]:MONTHS[gr.from]+'–'+MONTHS[gr.to];
-      h+='<div class="nline">'+lab+': база <b>'+fmt(gr.val)+'</b> → оклад <b>'+fmt(gr.val*share/100)+'</b>.</div>';
+      h+='<div class="nline">'+lab+': база <b>'+fmt(gr.val)+'</b> → ежемесячный доход <b>'+fmt(gr.val*share/100)+'</b> — оклад <b>'+fmt(r.oklFull)+'</b>, интенсивность <b>'+fmt(gr.val*share/100-r.oklFull)+'</b>.</div>';
     });
     var MAB2=(window.absenceMonths?window.absenceMonths():null)||{};
     var absLines='';
     for(var mg=0;mg<12;mg++){var abg=MAB2[mg]||0;
-      if(abg>0)absLines+='<div class="nline">'+MONTHS[mg]+': отсутствие '+abg+' раб. дн. из '+wdReal(mg)+' — база <b>'+fmt(r.baseNom[mg])+'</b> &rarr; <b>'+fmt(r.baseMonths[mg])+'</b>, оклад <b>'+fmt(r.baseMonths[mg]*share/100)+'</b>.</div>';}
+      if(abg>0)absLines+='<div class="nline">'+MONTHS[mg]+': отсутствие '+abg+' раб. дн. из '+wdReal(mg)+' — база <b>'+fmt(r.baseNom[mg])+'</b> &rarr; <b>'+fmt(r.baseMonths[mg])+'</b>, из них оклад <b>'+fmt(r.okBy[mg])+'</b>, интенсивность <b>'+fmt(r.intensBy[mg])+'</b>.</div>';}
     h+=absLines;
-    if(r.intensBy){for(var mi7=0;mi7<12;mi7++)if(r.intensBy[mi7]>0.01){var abg7=MAB2[mi7]||0;h+='<div class="nline">Интенсивность '+MONTHS[mi7]+': <b>'+fmt(r.intensBy[mi7])+'</b> — отработано '+(wdReal(mi7)-abg7)+' из '+wdReal(mi7)+' р. дн.</div>';}}
     h+='</div>';
     var boostQ=r.BQ.some(function(x){return x>0.001;}),absQ=r.qInfo.some(function(x){return x.ab>0;});
     h+='<div class="nblock'+((boostQ||absQ)?' boost':'')+'"><div class="ntitle">2 · Квартальные премии</div>';
@@ -895,13 +908,13 @@
     $('narr').innerHTML=h;
   }
   function renderImpact(r){
-    var share=num('sharePct'),qPct=num('bonusQPct'),yPct=num('bonusYPct');
+    var share=(r.sharePct!=null?r.sharePct:80),qPct=num('bonusQPct'),yPct=num('bonusYPct');
     var h='',any=false;
     if(r.hasChg){
       var BN2=r.baseNom||r.baseMonths;
       var diff=[];for(var m=0;m<12;m++)if(Math.abs(BN2[m]-r.base)>0.005)diff.push(m);
       var od=0;for(var m2=0;m2<12;m2++)od+=(BN2[m2]-r.base)*share/100;
-      var was=r.base*share/100*12;
+      var was=(r.base*share/100-r.oklFull)*12;
       var pd=[];
       for(var q=0;q<4;q++){
         var sq0=r.base*3;
@@ -910,7 +923,7 @@
       }
       var yd=0;for(var mi2=0;mi2<12;mi2++)yd+=(BN2[mi2]-r.base)*yPct/100;
       if(diff.length){
-        h+='<div class="bullet">Изменение базы ('+chgTxt()+'): оклады '+MONTHS[diff[0]]+'–'+MONTHS[diff[diff.length-1]]+' — было '+fmt(was)+', стало <b>'+fmt(was+od)+'</b> (<b>+'+fmt(od)+'</b> за год)'+(pd.length?'; расчётные премии '+pd.join(', '):'')+'; расчётная годовая <b>+'+fmt(yd)+'</b>.</div>';
+        h+='<div class="bullet">Изменение базы ('+chgTxt()+'): оклад '+fmt0(r.oklFull)+'/мес — без изменений; интенсивность '+MONTHS[diff[0]]+'–'+MONTHS[diff[diff.length-1]]+' — было '+fmt(was)+', станет <b>'+fmt(was+od)+'</b> (<b>+'+fmt(od)+'</b> за год)'+(pd.length?'; расчётные премии '+pd.join(', '):'')+'; расчётная годовая <b>+'+fmt(yd)+'</b>.</div>';
       }else{
         var anyOutside=false;
         (window.baseChanges||[]).forEach(function(c2){
@@ -926,10 +939,11 @@
       var inf=ai[q2];
       if(!inf||!inf.ab)continue;
       var MAB=(window.absenceMonths?window.absenceMonths():null)||{};
-      var sal=0,pre=0,monthsTxt=[];
+      var salO=0,salI=0,pre=0,monthsTxt=[];
       for(var mi=q2*3;mi<q2*3+3;mi++){var abm=MAB[mi]||0;
-        if(abm>0){sal+=(r.baseNom[mi]-r.baseMonths[mi])*share/100;pre+=(r.baseNom[mi]-r.baseMonths[mi])*qPct/100;monthsTxt.push(MONTHS[mi]+' −'+abm+' р. д.');}}
-      if(sal>0.005||pre>0.005)h+='<div class="bullet">Отсутствия в '+QN[q2]+' квартале — '+inf.ab+' раб. дн. ('+monthsTxt.join(', ')+'): оклады <b>−'+fmt(sal)+'</b>, премия квартала <b>−'+fmt(pre)+'</b>.</div>';
+        if(abm>0){salO+=r.oklFull-r.okBy[mi];salI+=(r.baseNom[mi]*share/100-r.oklFull)-r.intensBy[mi];pre+=(r.baseNom[mi]-r.baseMonths[mi])*qPct/100;monthsTxt.push(MONTHS[mi]+' −'+abm+' р. д.');}}
+      var pmTxt=r.qManual&&r.qManual[q2]?', премия квартала введена вручную — не пересчитывается':', премия квартала <b>−'+fmt(pre)+'</b>';
+      if(salO>0.005||salI>0.005||pre>0.005)h+='<div class="bullet">Отсутствия в '+QN[q2]+' квартале — '+inf.ab+' раб. дн. ('+monthsTxt.join(', ')+'): оклады <b>−'+fmt(salO)+'</b>'+(Math.abs(salI)>0.005?', интенсивность <b>−'+fmt(salI)+'</b>':'')+pmTxt+'.</div>';
       any=true;
     }}
     for(var q4=0;q4<4;q4++)if(r.BQ[q4]>0.001){
@@ -940,8 +954,6 @@
     var ot=(window.otxItems?window.otxItems():[]).filter(function(o){return o.amount>0;});
     var otd=0;for(var io=0;io<ot.length;io++)otd+=ot[io].amount;
     if(ot.length){h+='<div class="bullet">Отпускные ('+ot.map(function(o){return fmt0(o.amount)+' '+PP[o.m];}).join(', ')+'): <b>+'+fmt(otd)+'</b> к доходу месяцев выплаты.</div>';any=true;}
-    if(r.intensBy){var itot=0;for(var ii2=0;ii2<12;ii2++)itot+=r.intensBy[ii2];
-      if(itot>0.01){h+='<div class="bullet">Интенсивность ('+fmt0(num('intens'))+' ₽ за полную норму месяца): <b>+'+fmt(itot)+'</b> к доходу года; в месяце с отсутствием — пропорционально отработанным дням.</div>';any=true;}}
     if(r.vac>0.001){var vi=Math.min(r.vac,4000);h+='<div class="bullet">Мат.помощь '+fmt0(r.vac)+' '+PP[r.vacMonth]+': <b>+'+fmt(r.vac)+'</b> к доходу месяца; первые 4 000 ₽ за год не облагаются НДФЛ (п. 28 ст. 217 НК РФ), в налоговую базу входит '+fmt(r.vac-vi)+'.</div>';any=true;}
     if(!any)h+='<div class="bullet">Дополнительных факторов нет — расчёт по базовым параметрам.</div>';
     $('impact').innerHTML=h;
@@ -1020,7 +1032,7 @@
   });
 
   var STORE_KEY='salcalc-v1';
-  var FIELDS=['base','sharePct','bonusQPct','bonusYPct','vacPay','vacMonth','qMode','intens'];
+  var FIELDS=['base','sharePct','bonusQPct','bonusYPct','vacPay','vacMonth','qMode','oklad'];
   function loadState(){
     try{
       var raw=localStorage.getItem(STORE_KEY);
@@ -1051,17 +1063,7 @@ var inputs=document.querySelectorAll('#pane-base input, #pane-base select');
   }
   (function(){
     var okd=$('oklad');if(!okd)return;
-    okd.addEventListener('input',function(){
-      var v=parseFloat(okd.value),shp=num('sharePct');
-      if(!isFinite(v)||v<=0)return;
-      if(!(shp>0)){var ph=parseFloat($('sharePct').placeholder);shp=isFinite(ph)?ph:80;var sp=$('sharePct');if(sp){sp.value=String(shp);}}
-      if(isFinite(v)&&v>0&&shp>0){
-        var nb=v/(shp/100);
-        $('base').value=nb.toFixed(2);
-        saveState();
-      }
-      refreshAll();
-    });
+    okd.addEventListener('input',function(){saveState();refreshAll();});
   })();
   var inputs=document.querySelectorAll('#pane-otx input, #pane-otx select');
   for(var n=0;n<inputs.length;n++){
@@ -1072,6 +1074,7 @@ var inputs=document.querySelectorAll('#pane-base input, #pane-base select');
   $('fillExample').addEventListener('click',function(){
     $('base').value='200000';
     $('sharePct').value='80';
+    $('oklad').value='120000';
     $('bonusQPct').value='10';
     $('bonusYPct').value='10';
     $('vacPay').value='100000';
