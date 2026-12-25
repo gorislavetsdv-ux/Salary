@@ -1,0 +1,12 @@
+{
+  "name": "Калькулятор годовой зарплаты",
+  "short_name": "Калькулятор ЗП",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e01e37",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
