@@ -34,7 +34,7 @@ function boot(states){
     Object.defineProperties(el,{
       value:{get(){return _val;},set(v){_val=String(v);}},
       textContent:{get(){return _tc;},set(v){_tc=String(v);}},
-      innerHTML:{get(){return _html;},set(v){_html=String(v);for(const m of _html.matchAll(/id="([^"]+)"/g))reg.add(m[1]);}},
+      innerHTML:{get(){return _html;},set(v){_html=String(v);for(const m of _html.matchAll(/id="([^"]+)"/g))reg.add(m[1]);},configurable:true},
       hidden:{get(){return _hidden;},set(v){_hidden=!!v;}},
       checked:{get(){return _checked;},set(v){_checked=!!v;}},
       disabled:{get(){return _dis;},set(v){_dis=!!v;}},
@@ -108,7 +108,7 @@ function boot(states){
   const sandbox=vm.createContext(ctx);
   for(const sc of SCRIPTS)vm.runInContext(sc,sandbox);
   const $=(id)=>ctx.document.getElementById(id);
-  const fire=(id,ev)=>{const hs=handlers.get(id+'|'+ev)||[];for(const fn of hs)fn({type:ev,target:{id:id}});};
+  const fire=(id,ev)=>{ctx.document.activeElement=mkEl(id);const hs=handlers.get(id+'|'+ev)||[];for(const fn of hs)fn({type:ev,target:{id:id}});};
   return {ctx,$,fire,els,handlers,ls};
 }
 
@@ -134,8 +134,8 @@ function setupOtx(r,m,a){
 {
   const r=boot(S1);
   eq(r.$('stGross').textContent,F2(2500000),'T1 гросс контроль');
-  eq(r.$('stTax').textContent,F2(327000),'T1 НДФЛ контроль');
-  eq(r.$('stNet').textContent,F2(2173000),'T1 на руки контроль');
+  eq(r.$('stTax').textContent,F2(326400),'T1 НДФЛ контроль (матпомощь: 4 000 без НДФЛ)');
+  eq(r.$('stNet').textContent,F2(2173600),'T1 на руки контроль');
   const rows=tbodyRows(r);
   const jul=txt(rows[6]),oct=txt(rows[9]);
   ok(jul.indexOf('320 000,00 ₽')>=0,'T1 июль 320 000 (оклад+премия+матпомощь)');
@@ -153,7 +153,7 @@ function setupOtx(r,m,a){
   contains(narr,'выплата в апреле','T2 Q1 выплата апрель');
   contains(narr,'IV квартал','T2 Q4 есть');
   contains(r.$('bPayQ3').textContent,'декабрь','T2 bPayQ3 декабрь');
-  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 360 000,00 ₽ — по 13%, далее 100 000,00 ₽ — по следующей ставке.','T2 порог НДФЛ в нарративе');
+  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 364 000,00 ₽ — по 13%, далее 96 000,00 ₽ — по следующей ставке.','T2 порог НДФЛ в нарративе');
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Мат.помощь 100 000 ₽ в июле: +100 000,00 ₽','T2 impact матпомощь (единственный фактор)');
   const r2=boot(S_NOVAC);
@@ -167,7 +167,7 @@ function setupOtx(r,m,a){
 {
   const r=boot(S1); setupOtx(r,6,100000);
   eq(r.$('stGross').textContent,F2(2600000),'T3 гросс с отпускными 2 600 000');
-  eq(r.$('stTax').textContent,F2(342000),'T3 НДФЛ 342 000');
+  eq(r.$('stTax').textContent,F2(341400),'T3 НДФЛ 341 400');
   const jul=txt(tbodyRows(r)[6]);
   ok(jul.indexOf('420 000,00 ₽')>=0,'T3 июль 420 000');
   ok(jul.indexOf('отпускные')>=0,'T3 тег отпускные');
@@ -183,7 +183,7 @@ function setupOtx(r,m,a){
   const jul=txt(tbodyRows(r)[6]);
   ok(jul.indexOf('350 000,00 ₽')>=0,'T4 июль 350 000');
   ok(jul.indexOf('матпомощь')>=0,'T4 тег матпомощь');
-  eq(r.$('stTax').textContent,F2(331500),'T4 НДФЛ 331 500');
+  eq(r.$('stTax').textContent,F2(330900),'T4 НДФЛ 330 900');
 }
 // ---- T5 изменение базы 01.09 → 250 000
 {
@@ -193,14 +193,14 @@ function setupOtx(r,m,a){
   ok(sep.indexOf('250 000,00 ₽')>=0,'T5 база сентября 250 000');
   ok(sep.indexOf('200 000,00 ₽')>=0,'T5 оклад сентября 200 000');
   eq(r.$('stGross').textContent,F2(2700000),'T5 гросс 2 700 000');
-  eq(r.$('stTax').textContent,F2(357000),'T5 НДФЛ 357 000');
-  eq(r.$('stNet').textContent,F2(2343000),'T5 на руки 2 343 000');
+  eq(r.$('stTax').textContent,F2(356400),'T5 НДФЛ 356 400');
+  eq(r.$('stNet').textContent,F2(2343600),'T5 на руки 2 343 600');
   const narr=txt(r.$('narr').innerHTML);
   contains(narr,'сентябрь–декабрь: база 250 000,00 ₽ → оклад 200 000,00 ₽','T5 нарратив оклады');
   contains(narr,'III квартал: база 650 000,00 ₽ → расчётная 65 000,00 ₽ (10%)','T5 Q3 расчётная 65 000');
   contains(narr,'IV квартал: база 750 000,00 ₽ → расчётная 75 000,00 ₽ (10%)','T5 Q4 расчётная 75 000');
   contains(narr,'сумма фактических баз всех месяцев года (2 600 000,00 ₽) = 260 000,00 ₽','T5 годовая расчётная 260 000');
-  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 235 000,00 ₽ — по 13%, далее 300 000,00 ₽ — по следующей ставке.','T5 порог с изменением');
+  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 239 000,00 ₽ — по 13%, далее 296 000,00 ₽ — по следующей ставке.','T5 порог с изменением');
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Изменение базы (с 01.09 — 250 000 ₽)','T5 impact шапка');
   contains(imp,'оклады сентябрь–декабрь','T5 impact оклады месяцы');
@@ -225,7 +225,7 @@ function setupOtx(r,m,a){
   contains(imp,'Повышение квартальной III на 50%: в месяц выплаты октябрь +30 326,09 ₽','T6 impact буст');
   const chips=txt(r.$('params').innerHTML);
   contains(chips,'отсутствия: 5 раб. дн. за год','T6 чип отсутствия');
-  contains(chips,'повышенные премии: III +50%','T6 чип буста');
+  contains(chips,'премии: III +50%','T6 чип буста');
 }
 // ---- T7 вкладки
 {
@@ -295,6 +295,54 @@ function setupOtx(r,m,a){
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Повышение годовой +15%: +36 000,00 ₽','T12 impact годовой буст');
 }
+// ---- T12b матпомощь 3 000 — полностью без НДФЛ, без ошибки порога
+{
+  const r=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'3000',vacMonth:'6'})]]);
+  eq(r.$('stGross').textContent,F2(2403000),'T12b гросс 2 403 000');
+  eq(r.$('stTax').textContent,F2(312000),'T12b НДФЛ 312 000 (матпомощь 3 000 не облагается)');
+  eq(r.$('stNet').textContent,F2(2091000),'T12b на руки 2 091 000');
+  const narr=txt(r.$('narr').innerHTML);
+  contains(narr,'Не облагается НДФЛ 3 000 ₽ (п. 28 ст. 217 НК РФ)','T12b нарратив матпомощи');
+  contains(SRC,'hintVacTax','T12b подсказка про 4 000');
+}
+// ---- T30 листок июль 2026: оклад+интенсивность+премия вручную+отпускные+матпомощь = 412 072,33
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'97158.75',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'130000',vacMonth:'6',intens:'110661'})],
+    ['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-07-20',to:'2026-07-31'}]})],
+    ['salcalc-otx-v1',JSON.stringify({items:[{m:6,amount:88733.28},{m:6,amount:14788.88}]})],
+    ['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,72070,0,0]})]
+  ]);
+  const rows=tbodyRows(r);
+  const jul=rows.find(s=>s.indexOf('июль')>=0);
+  ok(jul&&jul.indexOf(F2(412072.33))>=0,'T30 июль = 412 072,33 ₽ (листок)');
+  ok(jul&&jul.indexOf('&darr; отсутствие 10 дн.')>=0,'T30 тег отсутствия 10 дн.');
+  ok(jul&&jul.indexOf('интенсивность')>=0,'T30 тег интенсивности в июле');
+  contains(txt(r.$('narr').innerHTML),'Интенсивность июль: 62 547,52 ₽ — отработано 13 из 23 р. дн.','T30 NARR интенсивность июль');
+  contains(txt(r.$('narr').innerHTML),'II квартал: сумма введена вручную: 72 070,00 ₽','T30 NARR ручная премия');
+  const chips=txt(r.$('params').innerHTML);
+  contains(chips,'интенсивность: 110 661 ₽ за месяц','T30 чип интенсивности');
+  contains(SRC,'id="oklad"','T30 поле оклада');
+  contains(SRC,'id="intens"','T30 поле интенсивности');
+  contains(SRC,'>Премия</button>','T30 вкладка «Премия»');
+}
+// ---- T31 синхронизация оклад <-> база
+{
+  const r=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]]);
+  r.$('oklad').value='77727'; r.fire('oklad','input');
+  eq(r.$('base').value,'97158.75','T31 база из оклада 77 727 ÷ 0,8');
+  r.$('base').value='250000'; r.fire('base','input');
+  eq(r.$('oklad').value,'200000.00','T31 оклад из базы 250 000 × 0,8');
+}
+// ---- T32 надбавка поверх ручной суммы премии
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})],
+    ['salcalc-boost-v1',JSON.stringify({q:[0,0,50,0],y:0,qm:[0,0,60000,0]})]
+  ]);
+  contains(txt(r.$('bInfoQ2').textContent),'введено вручную 60 000,00 ₽ · надбавка +50%','T32 буст поверх ручной суммы');
+  eq(r.$('bSumQ2').textContent,F2(90000),'T32 премия Q2 = 60 000 × 1,5');
+}
 // ---- T13 статические id и разметка
 {
   ok(SRC.indexOf('id="tab-calc"')<0,'T13 tab-calc удалён');
@@ -307,6 +355,7 @@ function setupOtx(r,m,a){
   ok(SRC.indexOf('<th scope="col">База месяца</th>')>=0,'T13 колонка базы в thead');
   ok(SRC.indexOf('id="vacPay"')>=0 && SRC.indexOf('id="vacMonth"')>=0,'T13 vac на вкладке otx');
   ok(SRC.indexOf('id="otxList"')>=0,'T13 otxList есть');
+  ok(SRC.indexOf('id="premQ0"')>=0&&SRC.indexOf('id="premQ3"')>=0,'T13 поля ручной премии есть');
   ok(SRC.indexOf('Доп. выплаты')>=0,'T13 заголовок Доп. выплаты');
 }
 // ---- T15 год 2027: календарь, рабочая суббота 20 февраля, отсутствие в марте
@@ -320,10 +369,10 @@ function setupOtx(r,m,a){
   contains(txt(r.$('calNote').textContent),'№ 1187','T15 calNote — постановление № 1187');
   contains(r.$('absRanges').innerHTML,'1 к. д. → 1 раб.','T15 раб. суббота 20.02.2027 учтена');
   contains(txt(r.$('impact').innerHTML),'Отсутствия в I квартале — 5 раб. дн. (февраль −1 р. д., март −4 р. д.):','T15 impact Q1 2027');
-  contains(txt(r.$('impact').innerHTML),'оклады −37 090,91 ₽','T15 impact оклады');
-  contains(txt(r.$('impact').innerHTML),'премия квартала −4 636,36 ₽','T15 impact премия');
-  contains(txt(r.$('narr').innerHTML),'55 363,64 ₽','T15 премия Q1 2027 = 55 363,64');
-  eq(r.$('stGross').textContent,F2(2353636.36),'T15 гросс 2 353 636,36');
+  contains(txt(r.$('impact').innerHTML),'оклады −37 511,96 ₽','T15 impact оклады');
+  contains(txt(r.$('impact').innerHTML),'премия квартала −4 689,00 ₽','T15 impact премия');
+  contains(txt(r.$('narr').innerHTML),'55 311,00 ₽','T15 премия Q1 2027 = 55 311,00');
+  eq(r.$('stGross').textContent,F2(2353110.05),'T15 гросс 2 353 110,05');
 }
 // ---- T16 тег «снижена отсутствиями» в таблице
 {
@@ -354,6 +403,79 @@ function setupOtx(r,m,a){
   ok(SRC.indexOf('Установка на главный экран')<0,'T18 в файле нет PWA-блока');
   ok(SRC.indexOf('installManifest')<0,'T18 в файле нет installManifest');
   ok(SRC.indexOf('manifest.webmanifest')>=0,'T18 ссылка на внешний манифест');
+}
+
+// ---- T33 фикс wdReal: рабочая суббота не удваивается (февраль 2027)
+{
+  const R27F=[['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2027-02-02',to:'2027-02-05'}],sections:{},year:2027})]];
+  const r=boot(S_NOVAC.concat(R27F));
+  eq(r.ctx.baseMonths()[1].toFixed(2),'157894.74','T33 факт-база февраля 2027 = 157 894,74 (из 19 р. дн.)');
+  contains(txt(r.$('narr').innerHTML),'из 19','T33 нарратив февраля: из 19');
+  contains(txt(r.$('narr').innerHTML),'157 894,74','T33 нарратив: база февраля 157 894,74');
+  contains(nz(txt(tbodyRows(r)[1])),'157 894,74 ₽','T33 таблица: февраль 157 894,74');
+}
+// ---- T34 impact без undefined при изменении вне года и при равной сумме
+{
+  const CHG_OUT=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6',changes:[{from:'2027-06-01',amount:250000}]})]];
+  const r=boot(CHG_OUT);
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'на расчёт этого года не влияет','T34 изменение вне года — пояснение');
+  notContains(imp,'undefined','T34 impact без undefined');
+  contains(imp,'с 01.06.2027','T34 chgTxt: год в дате другого года');
+  contains(nz(r.$('boostSrcChg').textContent),'с 01.06.2027 — 250 000 ₽','T34 boostSrcChg с годом');
+}
+{
+  const CHG_EQ=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6',changes:[{from:'2026-06-01',amount:200000}]})]];
+  const r=boot(CHG_EQ);
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'сумма совпадает с текущей базой','T34b равная сумма — пояснение');
+  notContains(imp,'undefined','T34b impact без undefined');
+}
+// ---- T35 статика: футер 6 ячеек, один theme-color, CSS-переменные и .tag.blue
+{
+  const tfoot=SRC.slice(SRC.indexOf('<tfoot>'),SRC.indexOf('</tfoot>'));
+  eq((tfoot.match(/<td/g)||[]).length,6,'T35 в футере ровно 6 ячеек');
+  eq(SRC.split('name="theme-color"').length-1,1,'T35 theme-color один');
+  ok(SRC.indexOf('--panel:#ffffff')>=0&&SRC.indexOf('--warn:#b45309')>=0&&SRC.indexOf('--warn-soft:#fef3c7')>=0,'T35 переменные panel/warn определены в :root');
+  ok(SRC.indexOf('.tag.blue')>=0,'T35 есть CSS для .tag.blue');
+  ok(SRC.indexOf('class="abs"')<0,'T35 мёртвый класс tr.abs убран');
+}
+// ---- T36 installHint: обработчик beforeinstallprompt добавлен
+{
+  ok(SRC.indexOf('beforeinstallprompt')>=0,'T36 обработчик beforeinstallprompt в файле');
+  ok(SRC.indexOf("getElementById('installHint')")>=0,'T36 installHint привязан к элементу');
+}
+// ---- T37 fillExample сбрасывает отсутствия, отпускные и ручные премии
+{
+  const r=boot(S1.concat([ABS_JUL]));
+  setupOtx(r,6,88733.28);
+  r.$('premQ1').value='72070'; r.fire('premQ1','change');
+  r.fire('fillExample','click');
+  const am=r.ctx.absenceMonths();
+  ok(Object.keys(am||{}).length===0,'T37 отсутствия сброшены');
+  eq(r.$('otxList').innerHTML,'','T37 отпускные сброшены');
+  eq(r.$('premQ1').value,'','T37 ручная премия сброшена');
+  eq(r.$('vacMonth').value,'6','T37 матпомощь — июль');
+  eq(r.$('stGross').textContent,F2(2500000),'T37 контроль примера восстановлен');
+}
+// ---- T38 один рендер на событие ввода
+{
+  const r=boot(S1);
+  let rc=0;const tb=r.els.get('tbody');const d=Object.getOwnPropertyDescriptor(tb,'innerHTML');
+  Object.defineProperty(tb,'innerHTML',{get:d.get,set(v){rc++;d.set.call(tb,v);}});
+  r.$('base').value='210000'; r.fire('base','input');
+  eq(rc,1,'T38 один рендер на input');
+  r.$('base').value='220000'; r.fire('base','change');
+  eq(rc,2,'T38 один рендер на change (итого 2)');
+}
+// ---- T39 предупреждение splitAll при слишком длинном периоде
+{
+  const r=boot(S_NOVAC.concat([['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2010-01-01',to:'2026-12-31'}],sections:{},year:2026})]]));
+  eq(r.$('absGuardNote').hidden,false,'T39 предупреждение об обрезке показано');
+}
+{
+  const r=boot(S1.concat([ABS_JUL]));
+  eq(r.$('absGuardNote').hidden,true,'T39b обычные периоды — предупреждение скрыто');
 }
 
 console.log('');
