@@ -1,12 +1,9 @@
 {
   "name": "Калькулятор годовой зарплаты",
-  "short_name": "Зарплата",
+  "short_name": "Калькулятор",
   "start_url": "./salary-calculator.html",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f4f6",
+  "background_color": "#ffffff",
   "theme_color": "#e01e37",
-  "icons": [
-    { "src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" }
-  ]
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
 }
