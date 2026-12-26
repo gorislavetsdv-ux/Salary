@@ -637,6 +637,23 @@ function setupOtx(r,m,a){
   ok(SRC.indexOf('@media (max-width:840px)')>=0,'T56 мобайл: возврат в ленту');
   ok(SRC.indexOf('position:sticky;top:16px')>=0,'T56 sticky-колонка');
 }
+// ---- T57 footer на всю ширину
+{
+  ok(SRC.indexOf('@media (min-width:841px){footer{max-width:none}}')>=0,'T57 footer растянут на десктопе');
+  ok(SRC.indexOf('max-width:72ch')>=0,'T57 узкий экран: 72ch сохранён');
+}
+// ---- T58 плашка квартальной премии скрыта при 0%
+{
+  const S0=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'0',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]];
+  const ABS=[['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-07-27',to:'2026-08-02'}]})]];
+  const r0=boot(S0.concat(ABS));
+  notContains(r0.$('tbody').innerHTML,'&darr; премия: отсутствие','T58 при 0% квартальной премии плашка не показывается');
+  const r1=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]].concat(ABS));
+  contains(r1.$('tbody').innerHTML,'&darr; премия: отсутствие','T58 при 10% плашка показывается');
+  const r2=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})],['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,50000,50000,0]})]].concat(ABS));
+  notContains(r2.$('tbody').innerHTML,'&darr; премия: отсутствие','T58 ручная премия не масштабируется — плашки нет');
+  contains(SRC,"num('bonusQPct')>0.005&&!(r.qManual&&r.qManual[qT])",'T58 условие в исходнике');
+}
 console.log('');
 console.log('ИТОГО: '+passed+' PASS, '+failed+' FAIL');
 process.exit(failed?1:0);

@@ -839,7 +839,7 @@
     $('stTax').textContent=fmt(r.totalTax);
     $('tbody').innerHTML=r.rows.map(function(row,i){
       return '<tr class="'+(row.bonus?'bonus ':'')+(row.vac?'vac ':'')+(i===r.crossed?'cross':'')+'">'+
-        '<td>'+row.month+(row.vac?' <span class="tag">отпускные</span>':'')+(i===r.vacMonth&&r.vac>0.001?' <span class="tag blue">матпомощь</span>':'')+(row.baseN-row.base>0.005?' <span class="tag red">&darr; отсутствие '+(function(){var ABm=(window.absenceMonths?window.absenceMonths():null)||[];return ABm[i]||0;})()+' дн.</span>':'')+(function(){var s='';for(var qT=0;qT<4;qT++)if(r.qInfo[qT].ab>0&&r.payM[qT]===i)s+=' <span class="tag red">&darr; премия: отсутствие '+r.qInfo[qT].ab+' дн.</span>';return s;})()+(row.btags&&row.btags.length?' '+row.btags.map(function(t){return '<span class="tag green">'+t+'</span>';}).join(' '):'')+'</td>'+
+        '<td>'+row.month+(row.vac?' <span class="tag">отпускные</span>':'')+(i===r.vacMonth&&r.vac>0.001?' <span class="tag blue">матпомощь</span>':'')+(row.baseN-row.base>0.005?' <span class="tag red">&darr; отсутствие '+(function(){var ABm=(window.absenceMonths?window.absenceMonths():null)||[];return ABm[i]||0;})()+' дн.</span>':'')+(function(){var s='';for(var qT=0;qT<4;qT++)if(r.qInfo[qT].ab>0&&r.payM[qT]===i&&num('bonusQPct')>0.005&&!(r.qManual&&r.qManual[qT]))s+=' <span class="tag red">&darr; премия: отсутствие '+r.qInfo[qT].ab+' дн.</span>';return s;})()+(row.btags&&row.btags.length?' '+row.btags.map(function(t){return '<span class="tag green">'+t+'</span>';}).join(' '):'')+'</td>'+
         '<td class="num">'+fmt(row.base)+'</td>'+
         '<td class="num">'+fmt(row.oklad)+'</td>'+
         '<td class="num">'+fmt(row.intensV)+'</td>'+
