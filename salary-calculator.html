@@ -232,6 +232,7 @@
   <p class="lead">Ежемесячный доход, квартальные и годовая премии, матпомощь в выбранном месяце
     и НДФЛ по накопительной базе с начала года. Все параметры меняются — расчёт пересчитывается сразу.</p>
   <div class="install-row">
+    <button type="button" class="fsbtn" id="btnSave" title="Скачать копию приложения на устройство — оно будет работать полностью офлайн">⬇ Скачать</button>
     <button type="button" class="fsbtn" id="btnFs" title="Переключить полноэкранный режим">⛶ Во весь экран</button>
     <span class="install-hint" id="installHint" hidden></span>
   </div>
@@ -1593,6 +1594,46 @@ var inputs=document.querySelectorAll('#pane-base input, #pane-base select');
     var updFs=function(){btn.textContent=fsEl()?'✕ Выйти из полного экрана':'⛶ Во весь экран';};
     document.addEventListener('fullscreenchange',updFs);
     document.addEventListener('webkitfullscreenchange',updFs);
+  }
+  var sv=document.getElementById('btnSave');
+  if(sv){
+    var saved=null;
+    var saveGo=function(html){
+      if(!html)return;
+      try{
+        var blob=new Blob([html],{type:'text/html;charset=utf-8'});
+        var url=URL.createObjectURL(blob);
+        var a=document.createElement('a');
+        a.href=url;a.download='salary-calculator.html';
+        document.body.appendChild(a);
+        if(typeof a.click==='function')a.click();
+        else if(typeof a.dispatchEvent==='function')a.dispatchEvent(new Event('click'));
+        if(a.parentNode)a.parentNode.removeChild(a);
+        setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}},2000);
+        var t=sv.textContent;sv.textContent='Скачано ✓';setTimeout(function(){sv.textContent=t;},1500);
+      }catch(e){}
+    };
+    var snapshot=function(){
+      var html='';
+      try{var de=document.documentElement;html=(de&&typeof de.outerHTML==='string')?de.outerHTML:'';}catch(e){}
+      if(html&&document.doctype)html='<!DOCTYPE html>\n'+html;
+      return html;
+    };
+    sv.addEventListener('click',function(){
+      if(saved!=null){saveGo(saved);return;}
+      saveGo(snapshot());
+    });
+    // исходник получаем в фоне при загрузке (на http/https), чтобы клик скачал точную копию синхронно
+    if(location.protocol==='https:'||location.protocol==='http:'){
+      try{
+        fetch(location.href,{cache:'no-store'})
+          .then(function(r){return r.ok?r.text():Promise.reject(new Error('skip'));})
+          .then(function(txt){
+            if(txt&&txt.toLowerCase().replace(/^\uFEFF/,'').indexOf('<!doctype html')===0)saved=txt;
+          })
+          .catch(function(){});
+      }catch(e){}
+    }
   }
   var hint=document.getElementById('installHint');if(!hint)return;
   var deferred=null;
