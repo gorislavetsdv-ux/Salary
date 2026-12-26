@@ -628,6 +628,15 @@ function setupOtx(r,m,a){
   ok(SRC.indexOf('#pane-base .grid{align-items:stretch}')>=0,'T55 карточки одной высоты');
 }
 
+// ---- T56 вкладки слева
+{
+  ok(SRC.indexOf('class="tabs tabs-v"')>=0,'T56 вкладки вертикальные (tabs-v)');
+  ok(SRC.indexOf('class="body-split"')>=0,'T56 обёртка body-split');
+  ok(SRC.indexOf('.tabs.tabs-v{flex-direction:column')>=0,'T56 CSS: колонка');
+  ok(SRC.indexOf('.body-split main{flex:1 1 auto;min-width:0}')>=0,'T56 CSS: main растягивается');
+  ok(SRC.indexOf('@media (max-width:840px)')>=0,'T56 мобайл: возврат в ленту');
+  ok(SRC.indexOf('position:sticky;top:16px')>=0,'T56 sticky-колонка');
+}
 console.log('');
 console.log('ИТОГО: '+passed+' PASS, '+failed+' FAIL');
 process.exit(failed?1:0);

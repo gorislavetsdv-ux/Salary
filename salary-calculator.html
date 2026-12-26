@@ -227,7 +227,18 @@
   .tag.red{background:#fdeef0;color:#a01a2c;border-color:#f0b9c1}
   .tag.green{background:var(--ok-soft);color:var(--ok);border-color:#bfe3c8}
 .tag.blue{background:#eaf2fd;color:#1d4f9c;border-color:#bcd2ee}
-  </style>
+    /* === Вкладки слева (вертикально) === */
+  .body-split{display:flex;gap:18px;align-items:flex-start}
+  .tabs.tabs-v{flex-direction:column;width:238px;flex:0 0 238px;margin:0;overflow:visible;position:sticky;top:16px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:none}
+  .tabs.tabs-v::-webkit-scrollbar{display:none}
+  .tabs.tabs-v [role=tab]{flex:0 0 auto;text-align:left;padding:12px 16px;white-space:normal}
+  .body-split main{flex:1 1 auto;min-width:0}
+  @media (max-width:840px){
+    .body-split{display:block}
+    .tabs.tabs-v{position:static;flex-direction:row;width:auto;flex:1 1 auto;max-height:none;overflow-x:auto;overflow-y:visible;margin-bottom:16px}
+    .tabs.tabs-v [role=tab]{white-space:nowrap;text-align:center;padding:11px 8px;flex:1 1 45%}
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -242,7 +253,8 @@
   </div>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Разделы">
+<div class="body-split">
+  <nav class="tabs tabs-v" role="tablist" aria-label="Разделы">
   <button type="button" role="tab" id="tab-itog" aria-controls="pane-itog" aria-selected="true" class="active">Итоговый подробный расчёт</button>
   <button type="button" role="tab" id="tab-base" aria-controls="pane-base" aria-selected="false">База</button>
   <button type="button" role="tab" id="tab-otx" aria-controls="pane-otx" aria-selected="false">Доп. выплаты</button>
@@ -557,6 +569,7 @@
   </section>
 </div>
 </main>
+</div>
 
 <footer>
   <p><strong>НДФЛ:</strong> считается по пятиступенчатой шкале накопительно с начала года — 13% до 2,4 млн ₽,
