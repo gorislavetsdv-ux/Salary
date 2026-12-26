@@ -51,6 +51,11 @@
   .field input[type=number]:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px;
     border-color:var(--accent)}
   .field .hint{display:block;margin-top:5px;font-size:.8rem;color:var(--muted)}
+  /* Вариант A: в панели «База» поля на одной линии, карточки одной высоты */
+  #pane-base .grid{align-items:stretch}
+  #pane-base .field{display:flex;flex-direction:column;height:100%}
+  #pane-base .field label{min-height:3em}
+  #pane-base .field .hint{flex:1 0 auto}
   .scale-note{margin:var(--s2) 0 0;font-size:.9rem;color:var(--muted)}
   .scale-note strong{color:var(--text)}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s2)}

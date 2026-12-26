@@ -1,7 +1,7 @@
 // Тесты новой структуры вкладок на строгом стабе DOM
 const fs=require('fs');
 const vm=require('vm');
-const SRC=fs.readFileSync(process.argv[2]||'salary-calculator.html','utf8');
+const SRC=fs.readFileSync('app/new-app.html','utf8');
 
 const SCRIPTS=[];
 {
@@ -122,6 +122,7 @@ const S1=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'1
 const S_NOVAC=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]];
 const S_CHG=[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'100000',vacMonth:'6',changes:[{from:'2026-09-01',amount:250000}]})]];
 const B_Q3=[['salcalc-boost-v1',JSON.stringify({q:[0,0,50,0],y:0})]];
+const B_Y=[['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:50})]];
 const ABS_JUL=[['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-07-27',to:'2026-08-02'}]})]];
 
 function setupOtx(r,m,a){
@@ -147,8 +148,8 @@ function setupOtx(r,m,a){
   const narr=txt(r.$('narr').innerHTML);
   for(const s of ['1 · Оклад','2 · Квартальные премии','3 · Годовая премия','4 · Отпускные и матпомощь','5 · НДФЛ'])
     contains(narr,s,'T2 блок нарратива');
-  contains(narr,'База: 200 000 ₽/мес — вкладка «База»','T2 база со ссылкой на вкладку');
-  contains(narr,'→ оклад 160 000 ₽/мес','T2 оклад');
+  contains(narr,'Совокупный доход: 200 000 ₽/мес — вкладка «База»','T2 база со ссылкой на вкладку');
+  contains(narr,'оклад 160 000 ₽/мес','T2 оклад');
   contains(narr,'I квартал: база 600 000,00 ₽ → расчётная 60 000,00 ₽ (10%)','T2 Q1 цепочка');
   contains(narr,'выплата в апреле','T2 Q1 выплата апрель');
   contains(narr,'IV квартал','T2 Q4 есть');
@@ -159,8 +160,9 @@ function setupOtx(r,m,a){
   const r2=boot(S_NOVAC);
   contains(txt(r2.$('impact').innerHTML),'Дополнительных факторов нет','T2 impact без факторов (мат=0)');
   const chips=txt(r.$('params').innerHTML);
-  contains(chips,'База: 200 000 ₽/мес · вкладка «База»','T2 чип базы');
-  contains(chips,'оклад 80% = 160 000 ₽/мес','T2 чип оклада');
+  contains(chips,'Совокупный доход: 200 000 ₽/мес · вкладка «База»','T2 чип базы');
+  contains(chips,'оклад 160 000 ₽/мес','T2 чип оклада');
+  ok(chips.indexOf('интенсивность:')<0,'T2 чипа интенсивности нет при окладе = выплате');
   contains(chips,'мат.помощь: 100 000 ₽ в июле','T2 чип матпомощи');
 }
 // ---- T3 отпускные из списка
@@ -196,14 +198,16 @@ function setupOtx(r,m,a){
   eq(r.$('stTax').textContent,F2(356400),'T5 НДФЛ 356 400');
   eq(r.$('stNet').textContent,F2(2343600),'T5 на руки 2 343 600');
   const narr=txt(r.$('narr').innerHTML);
-  contains(narr,'сентябрь–декабрь: база 250 000,00 ₽ → оклад 200 000,00 ₽','T5 нарратив оклады');
+  contains(narr,'сентябрь–декабрь: база 250 000,00 ₽ → ежемесячный доход 200 000,00 ₽ — оклад 160 000,00 ₽','T5 нарратив оклад/интенсивность');
+  contains(narr,'интенсивность 40 000,00 ₽','T5 нарратив интенсивность');
   contains(narr,'III квартал: база 650 000,00 ₽ → расчётная 65 000,00 ₽ (10%)','T5 Q3 расчётная 65 000');
   contains(narr,'IV квартал: база 750 000,00 ₽ → расчётная 75 000,00 ₽ (10%)','T5 Q4 расчётная 75 000');
   contains(narr,'сумма фактических баз всех месяцев года (2 600 000,00 ₽) = 260 000,00 ₽','T5 годовая расчётная 260 000');
   contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 239 000,00 ₽ — по 13%, далее 296 000,00 ₽ — по следующей ставке.','T5 порог с изменением');
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Изменение базы (с 01.09 — 250 000 ₽)','T5 impact шапка');
-  contains(imp,'оклады сентябрь–декабрь','T5 impact оклады месяцы');
+  contains(imp,'интенсивность сентябрь–декабрь — было 0,00 ₽, станет 160 000,00 ₽','T5 impact интенсивность');
+  contains(imp,'оклад 160 000 ₽/мес — без изменений','T5 impact оклад фиксирован');
   contains(imp,'+160 000,00 ₽ за год','T5 impact оклады сумма');
   contains(imp,'расчётные премии III: +5 000,00 ₽, IV: +15 000,00 ₽','T5 impact премии дельта');
   contains(imp,'расчётная годовая +20 000,00 ₽','T5 impact годовая дельта');
@@ -305,10 +309,10 @@ function setupOtx(r,m,a){
   contains(narr,'Не облагается НДФЛ 3 000 ₽ (п. 28 ст. 217 НК РФ)','T12b нарратив матпомощи');
   contains(SRC,'hintVacTax','T12b подсказка про 4 000');
 }
-// ---- T30 листок июль 2026: оклад+интенсивность+премия вручную+отпускные+матпомощь = 412 072,33
+// ---- T30 листок июль 2026 (новая модель): совокупный 235 485, оклад 77 727, интенсивность 110 661
 {
   const r=boot([
-    ['salcalc-v1',JSON.stringify({base:'97158.75',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'130000',vacMonth:'6',intens:'110661'})],
+    ['salcalc-v1',JSON.stringify({base:'235485',sharePct:'80',oklad:'77727',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'130000',vacMonth:'6'})],
     ['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-07-20',to:'2026-07-31'}]})],
     ['salcalc-otx-v1',JSON.stringify({items:[{m:6,amount:88733.28},{m:6,amount:14788.88}]})],
     ['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,72070,0,0]})]
@@ -316,23 +320,32 @@ function setupOtx(r,m,a){
   const rows=tbodyRows(r);
   const jul=rows.find(s=>s.indexOf('июль')>=0);
   ok(jul&&jul.indexOf(F2(412072.33))>=0,'T30 июль = 412 072,33 ₽ (листок)');
+  ok(jul&&jul.indexOf(F2(43932.65))>=0,'T30 оклад июля 43 932,65 (колонка)');
+  ok(jul&&jul.indexOf(F2(62547.52))>=0,'T30 интенсивность июля 62 547,52 (колонка)');
   ok(jul&&jul.indexOf('&darr; отсутствие 10 дн.')>=0,'T30 тег отсутствия 10 дн.');
-  ok(jul&&jul.indexOf('интенсивность')>=0,'T30 тег интенсивности в июле');
-  contains(txt(r.$('narr').innerHTML),'Интенсивность июль: 62 547,52 ₽ — отработано 13 из 23 р. дн.','T30 NARR интенсивность июль');
+  contains(txt(r.$('narr').innerHTML),'из них оклад 43 932,65 ₽','T30 NARR оклад июля');
+  contains(txt(r.$('narr').innerHTML),'интенсивность 62 547,52 ₽','T30 NARR интенсивность июля');
+  contains(txt(r.$('narr').innerHTML),'Совокупный доход: 235 485 ₽/мес','T30 NARR совокупный доход');
+  contains(txt(r.$('narr').innerHTML),'оклад 77 727 ₽/мес','T30 NARR оклад полная норма');
+  contains(txt(r.$('narr').innerHTML),'интенсивность 110 661 ₽/мес','T30 NARR интенсивность полная норма');
   contains(txt(r.$('narr').innerHTML),'II квартал: сумма введена вручную: 72 070,00 ₽','T30 NARR ручная премия');
   const chips=txt(r.$('params').innerHTML);
-  contains(chips,'интенсивность: 110 661 ₽ за месяц','T30 чип интенсивности');
+  contains(chips,'интенсивность: 110 661 ₽/мес','T30 чип интенсивности');
+  contains(chips,'оклад 77 727 ₽/мес','T30 чип оклада');
   contains(SRC,'id="oklad"','T30 поле оклада');
   contains(SRC,'id="intens"','T30 поле интенсивности');
   contains(SRC,'>Премия</button>','T30 вкладка «Премия»');
+  contains(txt(r.$('impact').innerHTML),'интенсивность −48 113,48 ₽','T30 impact интенсивность III квартала');
+  contains(txt(r.$('impact').innerHTML),'премия квартала −10 238,48 ₽','T30 impact дельта расчётной премии Q3');
 }
-// ---- T31 синхронизация оклад <-> база
+// ---- T31 оклад ручной: совокупный доход не меняется, интенсивность = выплата − оклад
 {
   const r=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]]);
   r.$('oklad').value='77727'; r.fire('oklad','input');
-  eq(r.$('base').value,'97158.75','T31 база из оклада 77 727 ÷ 0,8');
-  r.$('base').value='250000'; r.fire('base','input');
-  eq(r.$('oklad').value,'200000.00','T31 оклад из базы 250 000 × 0,8');
+  eq(r.$('base').value,'200000','T31 оклад не меняет совокупный доход');
+  eq(r.$('intens').value,'82273.00','T31 интенсивность = 160 000 − 77 727');
+  r.$('oklad').value=''; r.fire('oklad','input');
+  eq(r.$('intens').value,'0.00','T31 без оклада интенсивность 0 (оклад = вся выплата)');
 }
 // ---- T32 надбавка поверх ручной суммы премии
 {
@@ -434,7 +447,8 @@ function setupOtx(r,m,a){
 // ---- T35 статика: футер 6 ячеек, один theme-color, CSS-переменные и .tag.blue
 {
   const tfoot=SRC.slice(SRC.indexOf('<tfoot>'),SRC.indexOf('</tfoot>'));
-  eq((tfoot.match(/<td/g)||[]).length,6,'T35 в футере ровно 6 ячеек');
+  eq((tfoot.match(/<td/g)||[]).length,8,'T35 в футере ровно 8 ячеек');
+  ok(SRC.indexOf('<th scope="col" class="num">Оклад</th>')>=0&&SRC.indexOf('<th scope="col" class="num">Интенсивность</th>')>=0,'T35 колонки Оклад и Интенсивность');
   eq(SRC.split('name="theme-color"').length-1,1,'T35 theme-color один');
   ok(SRC.indexOf('--panel:#ffffff')>=0&&SRC.indexOf('--warn:#b45309')>=0&&SRC.indexOf('--warn-soft:#fef3c7')>=0,'T35 переменные panel/warn определены в :root');
   ok(SRC.indexOf('.tag.blue')>=0,'T35 есть CSS для .tag.blue');
@@ -456,6 +470,8 @@ function setupOtx(r,m,a){
   eq(r.$('otxList').innerHTML,'','T37 отпускные сброшены');
   eq(r.$('premQ1').value,'','T37 ручная премия сброшена');
   eq(r.$('vacMonth').value,'6','T37 матпомощь — июль');
+  eq(r.$('oklad').value,'120000','T37 оклад примера 120 000');
+  eq(r.$('intens').value,'40000.00','T37 интенсивность примера 40 000');
   eq(r.$('stGross').textContent,F2(2500000),'T37 контроль примера восстановлен');
 }
 // ---- T38 один рендер на событие ввода
@@ -476,6 +492,146 @@ function setupOtx(r,m,a){
 {
   const r=boot(S1.concat([ABS_JUL]));
   eq(r.$('absGuardNote').hidden,true,'T39b обычные периоды — предупреждение скрыто');
+}
+// ---- T40 колонки таблицы и суммы оклад/интенсивность за год
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'235485',sharePct:'80',oklad:'77727',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'130000',vacMonth:'6'})],
+    ['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,72070,0,0]})]
+  ]);
+  const aug=tbodyRows(r)[7];
+  ok(aug.indexOf(F2(77727.00))>=0,'T40 оклад августа 77 727,00');
+  ok(aug.indexOf(F2(110661.00))>=0,'T40 интенсивность августа 110 661,00');
+  eq(r.$('ftOklad').textContent,F2(77727.00*12),'T40 футер: оклады за год');
+  eq(r.$('ftIntens').textContent,F2(110661.00*12),'T40 футер: интенсивность за год');
+  const thead=SRC.slice(SRC.indexOf('<thead>'),SRC.indexOf('</thead>'));
+  ok(thead.indexOf('Оклад')>=0&&thead.indexOf('Интенсивность')>=0,'T40 шапка: оклад и интенсивность');
+}
+// ---- T41 охрана: оклад больше ежемесячного дохода
+{
+  const r=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})]]);
+  r.$('oklad').value='300000'; r.fire('oklad','input');
+  contains(r.$('hintIntens').textContent,'превышает ежемесячный доход','T41 предупреждение о превышении');
+  eq(r.$('intens').value,'-140000.00','T41 интенсивность отрицательная');
+}
+// ---- T42 ручная премия квартала: дельта расчётной в impact не показывается
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'235485',sharePct:'80',oklad:'77727',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})],
+    ['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-04-20',to:'2026-04-30'}],sections:{},year:2026})],
+    ['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,72070,0,0]})]
+  ]);
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'премия квартала введена вручную — не пересчитывается','T42 ручная премия Q2 в impact');
+  notContains(imp,'премия квартала −','T42 дельты расчётной премии нет при ручной');
+}
+// ---- T43 изменение базы с новым окладом: интенсивность пересчитывается из разницы
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',oklad:'120000',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6',changes:[{from:'2026-09-01',amount:250000,oklad:150000}]})]
+  ]);
+  const sep=tbodyRows(r)[8];
+  ok(sep.indexOf(F2(150000.00))>=0,'T43 оклад сентября 150 000,00');
+  ok(sep.indexOf(F2(50000.00))>=0,'T43 интенсивность сентября 50 000,00');
+  ok(tbodyRows(r)[7].indexOf(F2(120000.00))>=0,'T43 оклад августа прежний 120 000,00');
+  const narr=txt(r.$('narr').innerHTML);
+  contains(narr,'оклад 150 000,00 ₽','T43 narr оклад нового периода');
+  contains(narr,'интенсивность 50 000,00 ₽','T43 narr интенсивность нового периода');
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'оклады сентябрь–декабрь — было 480 000,00 ₽','T43 impact оклады было/стало');
+  contains(imp,'станет 600 000,00 ₽','T43 impact оклады станет');
+  contains(imp,'+120 000,00 ₽ за год','T43 impact оклады дельта');
+  contains(imp,'интенсивность сентябрь–декабрь — было 160 000,00 ₽','T43 impact интенсивность было/стало');
+  contains(imp,'станет 200 000,00 ₽','T43 impact интенсивность станет');
+  contains(imp,'+40 000,00 ₽ за год','T43 impact интенсивность дельта');
+  contains(txt(r.$('chgList').innerHTML),'оклад 150 000 ₽ — интенсивность 50 000 ₽','T43 подсказка в карточке изменения');
+}
+// ---- T44 изменение без оклада: оклад наследуется, интенс пересчитывается
+{
+  const r=boot([
+    ['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',oklad:'120000',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6',changes:[{from:'2026-09-01',amount:250000}]})]
+  ]);
+  const sep=tbodyRows(r)[8];
+  ok(sep.indexOf(F2(120000.00))>=0,'T44 оклад сентября унаследован 120 000,00');
+  ok(sep.indexOf(F2(80000.00))>=0,'T44 интенсивность сентября 80 000,00 (200 000 − 120 000)');
+  contains(txt(r.$('impact').innerHTML),'оклад 120 000 ₽/мес — без изменений','T44 impact оклад без изменений');
+}
+// ---- T45 таблица отсутствий: строка «Год» с коэффициентом года и годовой премией
+{
+  const r=boot(S1.concat(ABS_JUL));
+  const h=r.$('absQt').innerHTML;
+  ok(h.indexOf('<b>Год</b>')>=0,'T45 строка «Год» есть');
+  const yr=h.slice(h.indexOf('<b>Год</b>'));
+  ok(yr.indexOf('247')>=0,'T45 год: 247 раб. дн.');
+  ok(yr.indexOf('242')>=0,'T45 год: 242 отработано');
+  ok(yr.indexOf('98.0%')>=0,'T45 год: коэффициент 98.0%');
+  ok(yr.indexOf(F2(240000.00))>=0,'T45 год: премия полная 240 000,00');
+  ok(yr.indexOf(F2(235652.17))>=0,'T45 год: премия с учётом отсутствий 235 652,17');
+}
+// ---- T46 narr блок 3: пропорция и ссылки на Положение
+{
+  const r=boot(S1.concat(ABS_JUL));
+  const narr=txt(r.$('narr').innerHTML);
+  contains(narr,'пропорционально отработанному времени — п. 5.15.5 Положения','T46 narr: п. 5.15.5');
+  contains(narr,'Отсутствия в году снижают базы месяцев пропорционально отработанным дням','T46 narr: предупреждение о снижении');
+  contains(narr,'не позднее 30 декабря','T46 narr: срок выплаты');
+  contains(narr,'не менее 90 баллов','T46 narr: 90 баллов показателей');
+}
+// ---- T47 тексты страницы обновлены
+{
+  ok(SRC.indexOf('Годовая премия и мат.помощь с учётом отсутствий не пересчитываются')<0,'T47 старый текст убран');
+  contains(SRC,'Годовая премия также уменьшается пропорционально отработанным дням года','T47 hint секции обновлён');
+  contains(SRC,'квартальная и годовая премии уменьшаются пропорционально отработанным дням','T47 intro обновлён');
+}
+// ---- T48 impact: снижение годовой премии от отсутствий
+{
+  const r=boot(S1.concat(ABS_JUL));
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'годовая премия −4 347,83','T48 impact: годовая −4 347,83');
+}
+// ---- T49 impact: годовая с повышением масштабируется надбавкой
+{
+  const r=boot(S1.concat(ABS_JUL,B_Y));
+  const imp=txt(r.$('impact').innerHTML);
+  contains(imp,'годовая премия −6 521,74','T49 impact: годовая −6 521,74 при надбавке 50%');
+}
+// ---- T50 десктоп: контейнер расширяется на широких экранах
+{
+  ok(SRC.indexOf('@media (min-width:1280px){:root{--content:1400px}}')>=0,'T50 медиазапрос 1280 → 1400px');
+  ok(SRC.indexOf('@media (min-width:1700px){:root{--content:1680px}}')>=0,'T50 медиазапрос 1700 → 1680px');
+  ok(SRC.indexOf('--content:1020px')>=0,'T50 базовая ширина 1020px сохранена');
+}
+// ---- T51 кнопка «Во весь экран»
+{
+  ok(SRC.indexOf('id="btnFs"')>=0,'T51 кнопка btnFs есть');
+  ok(SRC.indexOf('requestFullscreen')>=0,'T51 requestFullscreen есть');
+  ok(SRC.indexOf('fullscreenchange')>=0,'T51 обработчик fullscreenchange есть');
+}
+// ---- T53 кнопка «Скачать»
+{
+  ok(SRC.indexOf('id="btnSave"')>=0,'T53 кнопка btnSave есть');
+  ok(SRC.indexOf("a.download='salary-calculator.html'")>=0,'T53 download-атрибут есть');
+  ok(SRC.indexOf("new Blob([html]")>=0,'T53 Blob есть');
+  ok(SRC.indexOf('typeof de.outerHTML')>=0,'T53 fallback outerHTML есть');
+  ok(SRC.indexOf("'<!DOCTYPE html>\\n'")>=0,'T53 DOCTYPE в fallback есть');
+  ok(SRC.indexOf("fetch(location.href")>=0,'T53 fetch исходника есть');
+  ok(SRC.indexOf("location.protocol==='https:'||location.protocol==='http:'")>=0,'T53 prefetch только на http(s)');
+  ok(SRC.indexOf("var t=sv.textContent;sv.textContent='Скачано ✓'")>=0,'T53 подтверждение после скачивания');
+  ok(SRC.indexOf("typeof a.click==='function'")>=0,'T53 guard a.click есть');
+}
+// ---- T54 стаб: клик по btnSave не падает
+{
+  const r=boot(S1);
+  ok(!!r.$('btnSave'),'T54 кнопка в стабе есть');
+  let threw=null;
+  try{r.fire('btnSave','click');}catch(e){threw=String(e);}
+  ok(threw===null,'T54 fire click без исключений'+(threw?': '+threw.slice(0,80):''));
+}
+// ---- T55 выравнивание полей панели «База» (вариант A)
+{
+  ok(SRC.indexOf('#pane-base .field label{min-height:3em}')>=0,'T55 min-height заголовков в Базе');
+  ok(SRC.indexOf('#pane-base .field .hint{flex:1 0 auto}')>=0,'T55 hint прижат вниз');
+  ok(SRC.indexOf('#pane-base .grid{align-items:stretch}')>=0,'T55 карточки одной высоты');
 }
 
 console.log('');
