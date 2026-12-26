@@ -1,4 +1,4 @@
-const CACHE='salcalc-cache-v1';
+const CACHE='salcalc-cache-v2';
 self.addEventListener('install',function(){self.skipWaiting();});
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(ks){
