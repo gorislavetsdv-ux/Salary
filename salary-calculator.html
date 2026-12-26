@@ -238,7 +238,6 @@
     и НДФЛ по накопительной базе с начала года. Все параметры меняются — расчёт пересчитывается сразу.</p>
   <div class="install-row">
     <button type="button" class="fsbtn" id="btnSave" title="Скачать копию приложения на устройство — оно будет работать полностью офлайн">⬇ Скачать</button>
-    <button type="button" class="fsbtn" id="btnFs" title="Переключить полноэкранный режим">⛶ Во весь экран</button>
     <span class="install-hint" id="installHint" hidden></span>
   </div>
 </header>
@@ -1589,17 +1588,6 @@ var inputs=document.querySelectorAll('#pane-base input, #pane-base select');
 })();</script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}
 (function(){
-  var btn=document.getElementById('btnFs');
-  if(btn){
-    var fsEl=function(){return document.fullscreenElement||document.webkitFullscreenElement||null;};
-    btn.addEventListener('click',function(){
-      if(fsEl()){if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}
-      else{var el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen();else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();}
-    });
-    var updFs=function(){btn.textContent=fsEl()?'✕ Выйти из полного экрана':'⛶ Во весь экран';};
-    document.addEventListener('fullscreenchange',updFs);
-    document.addEventListener('webkitfullscreenchange',updFs);
-  }
   var sv=document.getElementById('btnSave');
   if(sv){
     var saved=null;
