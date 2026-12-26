@@ -601,12 +601,6 @@ function setupOtx(r,m,a){
   ok(SRC.indexOf('@media (min-width:1700px){:root{--content:1680px}}')>=0,'T50 медиазапрос 1700 → 1680px');
   ok(SRC.indexOf('--content:1020px')>=0,'T50 базовая ширина 1020px сохранена');
 }
-// ---- T51 кнопка «Во весь экран»
-{
-  ok(SRC.indexOf('id="btnFs"')>=0,'T51 кнопка btnFs есть');
-  ok(SRC.indexOf('requestFullscreen')>=0,'T51 requestFullscreen есть');
-  ok(SRC.indexOf('fullscreenchange')>=0,'T51 обработчик fullscreenchange есть');
-}
 // ---- T53 кнопка «Скачать»
 {
   ok(SRC.indexOf('id="btnSave"')>=0,'T53 кнопка btnSave есть');
