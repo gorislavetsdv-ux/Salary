@@ -150,7 +150,7 @@ function setupOtx(r,m,a){
     contains(narr,s,'T2 блок нарратива');
   contains(narr,'Совокупный доход: 200 000 ₽/мес — вкладка «База»','T2 база со ссылкой на вкладку');
   contains(narr,'оклад 160 000 ₽/мес','T2 оклад');
-  contains(narr,'I квартал: база 600 000,00 ₽ → расчётная 60 000,00 ₽ (10%)','T2 Q1 цепочка');
+  contains(narr,'I квартал: база 600 000,00 ₽ → коэффициент 55/55 → расчётная 60 000,00 ₽ (10%)','T2 Q1 цепочка');
   contains(narr,'выплата в апреле','T2 Q1 выплата апрель');
   contains(narr,'IV квартал','T2 Q4 есть');
   contains(r.$('bPayQ3').textContent,'декабрь','T2 bPayQ3 декабрь');
@@ -194,39 +194,39 @@ function setupOtx(r,m,a){
   const sep=txt(rows[8]);
   ok(sep.indexOf('250 000,00 ₽')>=0,'T5 база сентября 250 000');
   ok(sep.indexOf('200 000,00 ₽')>=0,'T5 оклад сентября 200 000');
-  eq(r.$('stGross').textContent,F2(2700000),'T5 гросс 2 700 000');
-  eq(r.$('stTax').textContent,F2(356400),'T5 НДФЛ 356 400');
-  eq(r.$('stNet').textContent,F2(2343600),'T5 на руки 2 343 600');
+  eq(r.$('stGross').textContent,F2(2740000),'T5 гросс 2 740 000');
+  eq(r.$('stTax').textContent,F2(362400),'T5 НДФЛ 362 400');
+  eq(r.$('stNet').textContent,F2(2377600),'T5 на руки 2 377 600');
   const narr=txt(r.$('narr').innerHTML);
   contains(narr,'сентябрь–декабрь: база 250 000,00 ₽ → ежемесячный доход 200 000,00 ₽ — оклад 160 000,00 ₽','T5 нарратив оклад/интенсивность');
   contains(narr,'интенсивность 40 000,00 ₽','T5 нарратив интенсивность');
-  contains(narr,'III квартал: база 650 000,00 ₽ → расчётная 65 000,00 ₽ (10%)','T5 Q3 расчётная 65 000');
-  contains(narr,'IV квартал: база 750 000,00 ₽ → расчётная 75 000,00 ₽ (10%)','T5 Q4 расчётная 75 000');
-  contains(narr,'сумма фактических баз всех месяцев года (2 600 000,00 ₽) = 260 000,00 ₽','T5 годовая расчётная 260 000');
-  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 239 000,00 ₽ — по 13%, далее 296 000,00 ₽ — по следующей ставке.','T5 порог с изменением');
+  contains(narr,'III квартал: база 650 000,00 ₽ → коэффициент 66/66 → расчётная 65 000,00 ₽ (10%)','T5 Q3 расчётная 65 000');
+  contains(narr,'IV квартал: база 750 000,00 ₽ → коэффициент 64/64 → расчётная 75 000,00 ₽ (10%)','T5 Q4 расчётная 75 000');
+  contains(narr,'полная ставка на конец года (250 000,00 ₽) × 12 = 300 000,00 ₽','T5 годовая расчётная 300 000');
+  contains(narr,'Порог 2 400 000 ₽ пересекается в декабре: 239 000,00 ₽ — по 13%, далее 336 000,00 ₽ — по следующей ставке.','T5 порог с изменением');
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Изменение базы (с 01.09 — 250 000 ₽)','T5 impact шапка');
   contains(imp,'интенсивность сентябрь–декабрь — было 0,00 ₽, станет 160 000,00 ₽','T5 impact интенсивность');
   contains(imp,'оклад 160 000 ₽/мес — без изменений','T5 impact оклад фиксирован');
   contains(imp,'+160 000,00 ₽ за год','T5 impact оклады сумма');
   contains(imp,'расчётные премии III: +5 000,00 ₽, IV: +15 000,00 ₽','T5 impact премии дельта');
-  contains(imp,'расчётная годовая +20 000,00 ₽','T5 impact годовая дельта');
+  contains(imp,'расчётная годовая +60 000,00 ₽','T5 impact годовая дельта');
 }
 // ---- T6 цепочка: буст Q3 50% × отсутствие 27.07–02.08 (с изменением базы)
 {
   const r=boot(S_CHG.concat(B_Q3,ABS_JUL));
   const oct=txt(tbodyRows(r)[9]);
-  ok(oct.indexOf('290 978,26 ₽')>=0,'T6 октябрь 290 978,26 (премия от фактических баз × буст)');
+  ok(oct.indexOf('290 114,00 ₽')>=0,'T6 октябрь 290 114,00 (премия по коэф. квартала × буст, окр до рубля)');
   const narr=txt(r.$('narr').innerHTML);
-  contains(narr,'повышение +50% → 90 978,26 ₽','T6 нарратив буст Q3');
-  contains(narr,'(базы квартала снижены отсутствиями — см. блок 1)','T6 нарратив отсутствия');
-  contains(narr,'90 978,26 ₽','T6 нарратив итог Q3');
+  contains(narr,'повышение +50% → 90 114,00 ₽','T6 нарратив буст Q3');
+  contains(narr,'(коэффициент квартала снижен отсутствиями — см. блок 1)','T6 нарратив отсутствия');
+  contains(narr,'90 114,00 ₽','T6 нарратив итог Q3');
   contains(narr,'выплата в октябре','T6 выплата октябрь');
   const imp=txt(r.$('impact').innerHTML);
   contains(imp,'Отсутствия в III квартале — 5 раб. дн. (июль −5 р. д.):','T6 impact отсутствие');
   contains(imp,'оклады −34 782,61 ₽','T6 impact оклады');
-  contains(imp,'премия квартала −4 347,83 ₽','T6 impact премия');
-  contains(imp,'Повышение квартальной III на 50%: в месяц выплаты октябрь +30 326,09 ₽','T6 impact буст');
+  contains(imp,'премия квартала −7 386,36 ₽','T6 impact премия');
+  contains(imp,'Повышение квартальной III на 50%: в месяц выплаты октябрь +30 037,88 ₽','T6 impact буст');
   const chips=txt(r.$('params').innerHTML);
   contains(chips,'отсутствия: 5 раб. дн. за год','T6 чип отсутствия');
   contains(chips,'премии: III +50%','T6 чип буста');
@@ -336,7 +336,7 @@ function setupOtx(r,m,a){
   contains(SRC,'id="intens"','T30 поле интенсивности');
   contains(SRC,'>Премия</button>','T30 вкладка «Премия»');
   contains(txt(r.$('impact').innerHTML),'интенсивность −48 113,48 ₽','T30 impact интенсивность III квартала');
-  contains(txt(r.$('impact').innerHTML),'премия квартала −10 238,48 ₽','T30 impact дельта расчётной премии Q3');
+  contains(txt(r.$('impact').innerHTML),'премия квартала −10 703,86 ₽','T30 impact дельта расчётной премии Q3');
 }
 // ---- T31 оклад ручной: совокупный доход не меняется, интенсивность = выплата − оклад
 {
@@ -383,9 +383,9 @@ function setupOtx(r,m,a){
   contains(r.$('absRanges').innerHTML,'1 к. д. → 1 раб.','T15 раб. суббота 20.02.2027 учтена');
   contains(txt(r.$('impact').innerHTML),'Отсутствия в I квартале — 5 раб. дн. (февраль −1 р. д., март −4 р. д.):','T15 impact Q1 2027');
   contains(txt(r.$('impact').innerHTML),'оклады −37 511,96 ₽','T15 impact оклады');
-  contains(txt(r.$('impact').innerHTML),'премия квартала −4 689,00 ₽','T15 impact премия');
-  contains(txt(r.$('narr').innerHTML),'55 311,00 ₽','T15 премия Q1 2027 = 55 311,00');
-  eq(r.$('stGross').textContent,F2(2353110.05),'T15 гросс 2 353 110,05');
+  contains(txt(r.$('impact').innerHTML),'премия квартала −5 357,14 ₽','T15 impact премия');
+  contains(txt(r.$('narr').innerHTML),'54 642,86 ₽','T15 премия Q1 2027 = 54 642,86 (коэф 51/56)');
+  eq(r.$('stGross').textContent,F2(2357131.04),'T15 гросс 2 357 131,04');
 }
 // ---- T16 тег «снижена отсутствиями» в таблице
 {
@@ -566,11 +566,12 @@ function setupOtx(r,m,a){
   ok(yr.indexOf('242')>=0,'T45 год: 242 отработано');
   ok(yr.indexOf('98.0%')>=0,'T45 год: коэффициент 98.0%');
   ok(yr.indexOf(F2(240000.00))>=0,'T45 год: премия полная 240 000,00');
-  ok(yr.indexOf(F2(235652.17))>=0,'T45 год: премия с учётом отсутствий 235 652,17');
+  ok(yr.indexOf('&darr;')<0,'T45 год: ↓ нет — годовая по полной ставке не снижается');
 }
-// ---- T46 narr блок 3: пропорция и ссылки на Положение
+const withByMode=(mode)=>[['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'100000',vacMonth:'6',byMode:mode})]];
+// ---- T46 narr блок 3: пропорция (режим prop) и ссылки на Положение
 {
-  const r=boot(S1.concat(ABS_JUL));
+  const r=boot(withByMode('prop').concat(ABS_JUL));
   const narr=txt(r.$('narr').innerHTML);
   contains(narr,'пропорционально отработанному времени — п. 5.15.5 Положения','T46 narr: п. 5.15.5');
   contains(narr,'Отсутствия в году снижают базы месяцев пропорционально отработанным дням','T46 narr: предупреждение о снижении');
@@ -580,20 +581,22 @@ function setupOtx(r,m,a){
 // ---- T47 тексты страницы обновлены
 {
   ok(SRC.indexOf('Годовая премия и мат.помощь с учётом отсутствий не пересчитываются')<0,'T47 старый текст убран');
-  contains(SRC,'Годовая премия также уменьшается пропорционально отработанным дням года','T47 hint секции обновлён');
-  contains(SRC,'квартальная и годовая премии уменьшаются пропорционально отработанным дням','T47 intro обновлён');
+  contains(SRC,'Годовая премия — база расчёта','T47 переключатель годовой есть');
+  contains(SRC,'квартальная премия уменьшается пропорционально отработанным дням квартала целиком','T47 intro обновлён');
 }
-// ---- T48 impact: снижение годовой премии от отсутствий
+// ---- T48 impact: снижение годовой премии от отсутствий (только в режиме prop)
 {
-  const r=boot(S1.concat(ABS_JUL));
+  const rf=boot(S1.concat(ABS_JUL));
+  notContains(txt(rf.$('impact').innerHTML),'годовая премия −','T48 impact: в full-режиме годовая не снижается');
+  const r=boot(withByMode('prop').concat(ABS_JUL));
   const imp=txt(r.$('impact').innerHTML);
-  contains(imp,'годовая премия −4 347,83','T48 impact: годовая −4 347,83');
+  contains(imp,'годовая премия −4 347,83','T48 impact: годовая −4 347,83 (prop)');
 }
-// ---- T49 impact: годовая с повышением масштабируется надбавкой
+// ---- T49 impact: годовая с повышением масштабируется надбавкой (режим prop)
 {
-  const r=boot(S1.concat(ABS_JUL,B_Y));
+  const r=boot(withByMode('prop').concat(ABS_JUL,B_Y));
   const imp=txt(r.$('impact').innerHTML);
-  contains(imp,'годовая премия −6 521,74','T49 impact: годовая −6 521,74 при надбавке 50%');
+  contains(imp,'годовая премия −6 521,74','T49 impact: годовая −6 521,74 при надбавке 50% (prop)');
 }
 // ---- T50 десктоп: контейнер расширяется на широких экранах
 {
@@ -653,6 +656,38 @@ function setupOtx(r,m,a){
   const r2=boot([['salcalc-v1',JSON.stringify({base:'200000',sharePct:'80',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6'})],['salcalc-boost-v1',JSON.stringify({q:[0,0,0,0],y:0,qm:[0,50000,50000,0]})]].concat(ABS));
   notContains(r2.$('tbody').innerHTML,'&darr; премия: отсутствие','T58 ручная премия не масштабируется — плашки нет');
   contains(SRC,"num('bonusQPct')>0.005&&!(r.qManual&&r.qManual[qT])",'T58 условие в исходнике');
+}
+// ---- T59 сверка с листком декабрь 2026 (реальные данные)
+{
+  const S26=[['salcalc-v1',JSON.stringify({base:'235485',sharePct:'80',oklad:'77727',bonusQPct:'10',bonusYPct:'10',qMode:'3',vacPay:'0',vacMonth:'6',changes:[{from:'2026-09-15',amount:270808.9}]})],
+    ['salcalc-ranges-v1',JSON.stringify({ranges:[{from:'2026-04-01',to:'2026-04-09'},{from:'2026-07-20',to:'2026-07-31'},{from:'2026-10-01',to:'2026-10-09'}],sections:{},year:2026})],
+    ['salcalc-boost-v1',JSON.stringify({q:[15,15,0,0],y:15})]];
+  const r=boot(S26);
+  const narr=txt(r.$('narr').innerHTML);
+  contains(narr,'II квартал: база 706 455,00 ₽ → коэффициент 55/62 → расчётная 62 669,40 ₽ (10%) → повышение +15% → 72 070,00 ₽','T59 Q2 = 72 070 (листок июля 2026)');
+  contains(narr,'IV квартал: база 812 426,70 ₽ → коэффициент 57/64 → расчётная 72 356,75 ₽ (10%)','T59 Q4 расчётная 72 356,75');
+  ok(narr.indexOf('выплата в декабре.')>=0,'T59 Q4 выплата в декабре');
+  contains(narr,'полная ставка на конец года (270 808,90 ₽) × 12 = 324 970,68 ₽','T59 годовая расчётная 324 970,68');
+  contains(narr,'Повышение +15%: 324 970,68 ₽ → 373 716,00 ₽','T59 годовая с надбавкой = 373 716 (листок)');
+  const absq=r.$('absQt').innerHTML;
+  ok(absq.indexOf(F2(72357))>=0,'T59 таблица отсутствий: Q4 = 72 357,00');
+  ok(absq.indexOf(F2(373716))>=0,'T59 таблица отсутствий: год = 373 716,00');
+  // ручное переключение на пропорцию — годовая пересчитывается
+  const r2=boot(S26.concat([['salcalc-v1',JSON.stringify({byMode:'prop'})]]));
+  const narr2=txt(r2.$('narr').innerHTML);
+  contains(narr2,'пропорционально отработанному времени — п. 5.15.5','T59 переключатель: режим prop в нарративе');
+  notContains(narr2,'373 716','T59 переключатель: полная годовая сменилась');
+}
+// ---- T60 дефолт full-режима и hint переключателя
+{
+  const r=boot(S1);
+  contains(SRC,'<option value="full" selected>','T60 дефолт full в разметке');
+  ok(r.$('byMode').value!=='prop','T60 по умолчанию не prop (полная ставка)');
+  contains(txt(r.$('narr').innerHTML),'по полной ставке, без уменьшения за отсутствия','T60 нарратив full-режима');
+  contains(txt(r.$('hintByMode').textContent),'отсутствия в течение года не уменьшают премию','T60 hint переключателя');
+  // смена режима пересчитывает годовую
+  r.$('byMode').value='prop'; r.fire('byMode','change');
+  contains(txt(r.$('narr').innerHTML),'пропорционально отработанному времени — п. 5.15.5','T60 смена режима на prop');
 }
 console.log('');
 console.log('ИТОГО: '+passed+' PASS, '+failed+' FAIL');
